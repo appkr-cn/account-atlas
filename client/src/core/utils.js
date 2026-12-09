@@ -1,0 +1,120 @@
+// 纯函数工具层（无 DOM 状态、无 Vue 依赖），与原版 app.js 行为等价
+import { SKINS, LOGIN, ICON, CHIP, ESIM, PRESETS, CATS, LEGACY_CAT } from './constants.js';
+
+export const DAY = 864e5;
+export const KEY = 'atlas.v1';
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+export const esc = (s = '') => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const zh = (a, b) => String(a).localeCompare(String(b), 'zh-CN');
+export const cleanDomain = d => String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0];
+export const normName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, '');
+
+export const provOf = i => i?.provider === 'apple' ? 'apple' : 'wechat';
+export const typeName = i => i.type === 'login' ? LOGIN[provOf(i)].name : i.type === 'phone' ? '手机号' : '邮箱';
+export const skin = c => `linear-gradient(145deg, ${SKINS[c] ? SKINS[c][1] : `color-mix(in srgb, ${c} 70%, #fff) 0%, ${c} 50%, color-mix(in srgb, ${c} 70%, #000) 100%`})`;
+export const idGlyph = i => i.type === 'login' ? ICON[provOf(i)] : ICON[i.type] || ICON.login;
+export const isESim = i => i.type === 'phone' && i.esim === true;
+export const idIcon = (i, size = '') => `<span class="icon ${size}${isESim(i) ? ' esim-ic' : ''}" style="--c:${i.color}">${isESim(i) ? 'eSIM' : idGlyph(i)}</span>`;
+export const isPreset = n => PRESETS.some(p => p[0].toLowerCase() === String(n).toLowerCase());
+
+export const customIcon = a => typeof a?.icon === 'string' && a.icon.length < 400000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(a.icon) ? a.icon : null;
+export const localIcon = a => {
+  const d = cleanDomain(a.domain), n = String(a.name || '').toLowerCase();
+  const p = PRESETS.find(p => (d && (d === p[1] || d.endsWith('.' + p[1]))) || (!d && p[0].toLowerCase() === n));
+  return p ? `icons/${p[1]}.png` : null;
+};
+export const favSources = d => { d = cleanDomain(d); return d ? [`https://favicon.im/${d}?larger=true`, `https://${d}/apple-touch-icon.png`, `https://${d}/favicon.ico`] : []; };
+export function brand(a) {
+  const d = cleanDomain(a.domain), n = String(a.name || '').toLowerCase();
+  const p = PRESETS.find(p => (d && (d === p[1] || d.endsWith('.' + p[1]))) || p[0].toLowerCase() === n);
+  if (p) return p[3];
+  let h = 0; for (const ch of (d || n || '?')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return `hsl(${h % 360} 62% 48%)`;
+}
+
+// 图标 HTML：本地 icons/ → 远程 favicon 三级降级 → 首字母
+export function favIcon(a, size = '') {
+  const loc = customIcon(a) || localIcon(a);
+  if (loc) return `<span class="icon fav full ${size}"><img alt="" loading="lazy" decoding="async" width="64" height="64" src="${loc}"></span>`;
+  const src = favSources(a.domain), letter = esc(String(a.name || '?').trim().slice(0, 1).toUpperCase());
+  const b = brand(a), style = `style="--lc1:color-mix(in srgb,${b} 78%,#fff);--lc2:${b}"`;
+  if (!src.length) return `<span class="icon fav letter ${size}" ${style}>${letter}</span>`;
+  return `<span class="icon fav ${size}" ${style}><img alt="" loading="lazy" decoding="async" width="64" height="64" src="${src[0]}" data-rest='${JSON.stringify(src.slice(1))}' data-letter="${letter}" onerror="AtlasFav(this)"></span>`;
+}
+
+// 与原版一致的全局 favicon 回退处理（供 innerHTML 中的 onerror 调用）
+export function installFavFallback() {
+  window.AtlasFav = img => {
+    const rest = JSON.parse(img.dataset.rest || '[]');
+    if (rest.length) { img.dataset.rest = JSON.stringify(rest.slice(1)); img.src = rest[0]; return; }
+    const box = img.parentElement; if (!box) return;
+    box.classList.add('letter'); box.textContent = img.dataset.letter;
+  };
+  document.addEventListener('load', e => {
+    const im = e.target;
+    if (im.tagName === 'IMG' && im.dataset.rest !== undefined && im.naturalWidth && im.naturalWidth < 12) window.AtlasFav(im);
+  }, true);
+}
+
+export function poster(accs, n, cls = 'poster') {
+  const tiles = [];
+  for (let k = 0; k < n; k++) {
+    const a = accs[k % Math.max(1, accs.length)];
+    if (!a) { tiles.push('<b style="--pc:transparent"></b>'); continue; }
+    const src = customIcon(a) || localIcon(a) || favSources(a.domain)[0];
+    tiles.push(`<b style="--pc:${brand(a)};position:relative">${src && k < accs.length ? `<img alt="" decoding="async" width="64" height="64" src="${src}" onerror="this.remove()" style="position:absolute;inset:18%;width:64%;height:64%;object-fit:contain">` : ''}</b>`);
+  }
+  return `<div class="${cls}" aria-hidden="true">${tiles.join('')}</div>`;
+}
+
+export function carrier(v) {
+  const d = String(v).replace(/\D/g, '').replace(/^0086|^86(?=1\d{10}$)/, '');
+  if (!/^1\d{10}$/.test(d)) { const m = String(v).trim().match(/^\+(\d{1,3})/); return m && m[1] !== '86' ? `+${m[1]}` : ''; }
+  const p3 = d.slice(0, 3), p4 = d.slice(0, 4);
+  if (/^(13[4-9]|147|148|15[0-27-9]|172|178|18[2-478]|195|197|198)$/.test(p3) && p4 !== '1349') return '中国移动';
+  if (/^(13[0-2]|145|146|15[56]|16[67]|17[156]|18[56]|196)$/.test(p3)) return '中国联通';
+  if (/^(133|1349|149|153|17[347]|18[019]|19[0139])$/.test(p3) || p4 === '1349') return '中国电信';
+  if (p3 === '192') return '中国广电';
+  return '';
+}
+export function display(i, privacy) {
+  const v = String(i?.value || '');
+  if (!privacy) return v;
+  if (i.type === 'email' || (i.type === 'login' && v.includes('@'))) { const [u, d = ''] = v.split('@'); return u.slice(0, 2) + '•••' + (d ? '@' + d : ''); }
+  if (i.type === 'login' && provOf(i) === 'wechat') return [...v].slice(0, 2).join('') + '•••';
+  if (i.type !== 'phone' && i.type !== 'login') return v.slice(0, 2) + '•••';
+  const digits = v.replace(/\D/g, '');
+  return digits.length > 7 ? '••• •••• ' + digits.slice(-4) : '••••';
+}
+export const hd = (h, privacy) => privacy ? String(h).slice(0, 1) + '•••' : h;
+export function caps(ids, idById, privacy) {
+  return ids.map(idById).filter(Boolean).map(i => `<span class="cap" style="--c:${i.color}"><i></i>${esc(i.label || (i.type === 'login' ? LOGIN[provOf(i)].short : display(i, privacy)))}</span>`).join('');
+}
+export function dayLabel(t) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const d = new Date(t); d.setHours(0, 0, 0, 0);
+  const diff = Math.round((d0 - d) / DAY);
+  if (diff === 0) return ['', '今天', true];
+  if (diff === 1) return ['', '昨天', true];
+  return [`${d.getMonth() + 1}月`, String(d.getDate()), false];
+}
+export function makeIcon(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onerror = () => reject(new Error('read failed'));
+    r.onload = () => {
+      const im = new Image();
+      im.onerror = () => reject(new Error('decode failed'));
+      im.onload = () => {
+        const s = Math.min(160, im.width, im.height), c = document.createElement('canvas');
+        c.width = c.height = s;
+        const g = c.getContext('2d');
+        g.drawImage(im, (im.width - s) / 2, (im.height - s) / 2, s, s, 0, 0, s, s);
+        resolve(c.toDataURL('image/png'));
+      };
+      im.src = r.result;
+    };
+    r.readAsDataURL(file);
+  });
+}
+export const readList = k => { try { const v = JSON.parse(localStorage.getItem(k) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
