@@ -2,33 +2,29 @@
 
 > 版本 v1.2 ｜ 2026-11-27 ｜ 目标：把现有「单文件原生 JS」本地应用重构为 Vue 3 工程，数据零迁移、视觉零变化。
 
-## 0. 当前运行方式（v1.3 更新，权威）
+## 0. 当前运行方式（双端全栈，权威）
 
-**项目位置**：`D:\Projects\account-atlas`（2026-11-27 由 C 盘 WorkBuddy 工作区整体迁移；C 盘原目录内容已全部移入回收站，仅剩被会话进程锁定的空目录壳）。
+**项目位置**：`D:\Projects\account-atlas-manager`
 
-**两种模式，端口同为 `0.0.0.0:8765`，数据文件与 API 契约完全一致**：
+**结构**：前端 Vue3 + Vite 在 `client/`，后端 Express 在 `server/`，根 `package.json` 用 concurrently 把两端并发起。
 
-| 模式 | 命令（在 `vue-app/` 下） | 服务内容 | 适用场景 |
+| 模式 | 命令（项目根目录） | 服务内容 | 适用场景 |
 |---|---|---|---|
-| 开发 | `npm run dev` | Vite dev server，直接提供 Vue 3 源码 + HMR | 改代码、调样式 |
-| 生产 | `npm run build` → `npm run preview` | 托管 `dist/` 构建产物（压缩、无 HMR），`atlasApi()` 插件同样挂载 | 日常使用、演示、对外 |
-
-> 2026-12-06 已切换为**生产模式**：`dist/` 构建通过（56 模块），`vite preview` 提供服务，`/api/*` 实测正常。**每次改完代码需重新 `npm run build` 并重启 `npm run preview`**，否则页面仍是旧构建。
+| 开发 | `npm run dev` | 后端 3003（`node --watch`）+ 前端 5175（Vite 源码 + HMR，`/api` 代理到后端） | 改代码、调样式 |
+| 生产 | `npm run build` → `npm run start` | Express 托管 `client/dist`，SPA fallback 到 `index.html`，提供 `/api/*` | 日常使用、演示、对外 |
 
 | 项 | 当前实现 |
 |---|---|
-| 前端 | 开发：Vite dev server 提供源码 + HMR；生产：`vite preview` 托管 `dist/`，`0.0.0.0:8765` |
-| 数据 API | `vite.config.js` 内置 `atlasApi()` 插件（`configureServer` / `configurePreviewServer`），提供 `/api/data` GET·POST·DELETE 与 `/api/status` |
-| 数据文件 | 根目录 `atlas-data.json`，原子写盘，契约不变 |
+| 前端 | `client/`：Vite 6 dev server 提供源码 + HMR；生产由 Express 托管 `client/dist` |
+| 数据 API | `server/src/index.js`（Express）：`/api/data` GET·POST·DELETE、`/api/status` |
+| 数据文件 | `server/data/atlas-data.json`，原子写盘；该目录不入库、部署时不覆盖 |
 | 局域网 | `/api/status` 动态返回 `lanIp`，本地与局域网双地址可用 |
 | 网站分类 | **已锁死**：按平台自动归类，不提供单站改分类、也不提供「设置 → 网站分组」全局调整入口；历史数据里的 `catMap` / `catLocked` 仍由 `finalCat()` 尊重，保证既有分类不跳变 |
 | 删除网站 | **只有开启「编辑」后才能删除**：网站页卡片与网站详情用 `ui.siteEdit`（离开该页自动退出）；身份详情的网站列表用 `ui.idEdit`（每次打开重置），删除均先弹确认、可撤销 |
-| 左下角 | `ServicePill.vue` 改为纯状态牌（开发模式显示「Vue 3 开发服务运行中」，生产模式显示生产状态），**不再有启停开关** |
-| 桌面入口 | 桌面「账号星图」`.lnk` → `D:\Projects\account-atlas\open-account-atlas.vbs` → 只打开 `http://127.0.0.1:8765/`；启动需先在 `vue-app/` 跑 `npm run dev` 或 `npm run preview`。快捷方式图标指向 `vue-app/public/app-icon.ico` |
-| 路径可移植性 | `vite.config.js` 用 `path.resolve(dirname(import.meta.url), '..')` 相对定位数据文件，源码/构建配置/依赖均不含 C 盘绝对路径，迁移后零改动 |
-| 已移除 | `server.mjs`、`atlas-protocol.vbs`、`start-account-atlas.vbs`、`stop-account-atlas.vbs`、`/api/stop`、`atlas://` 协议启动、`launchService()` / `waitServiceUp()` / `DISK.stop()`、`svc.busy` / `svc.starting`；旧文件归档在 `_legacy/old-launch/` |
+| 左下角 | `ServicePill.vue` 为纯状态牌（开发模式显示开发服务运行中，生产模式显示生产状态），**不再有启停开关** |
+| 部署 | shipkit 同步到 `192.168.0.3`，systemd 服务 `account-atlas-manager.service`，端口 3103，健康检查 `GET /api/status` |
 
-> `npm run build` 生成 `dist/`，`npm run preview` 同样带数据 API 插件。下文第 2、3、5、6、9、12、13、14、15 节记录的是 v1.0 重构当时的方案；凡涉及「自建后台服务 / 协议启停」的描述，均以本章节为准。
+> 下文第 2–16 节记录的是 v1.0 重构当时的方案（旧 `vue-app/`、8765 端口、Vite 插件承载 API、C 盘迁移等），作为历史记录保留；凡涉及运行方式、目录结构、API 承载进程的描述，均以本章为准。
 
 ---
 
@@ -38,7 +34,7 @@
 
 - 形态：**本地优先（Local-first）PWA**，浏览器打开即用，无账号、无云端数据库、不存密码。
 - 数据主权：全部数据落在本机 `atlas-data.json`，可选加密同步（Gist）为增值能力。
-- 服务形态：**标准 Vue 3 开发服务** —— `vue-app/` 下 `npm run dev` 启动 Vite（`0.0.0.0:8765`），页面与 `/api/*` 同源提供；数据仍落盘 `atlas-data.json`。
+- 服务形态：**Vue3 前端 + Express 后端双端** —— 根目录 `npm run dev` 并发起后端（3003）与前端（5175，`/api` 代理到后端）；数据落盘 `server/data/atlas-data.json`。
 - 访问面：本机 `127.0.0.1` + 同一 WiFi 下局域网 `0.0.0.0`，手机 / 平板可直接访问。
 
 ## 2. 现有实现与重构动因
@@ -89,7 +85,7 @@ flowchart TB
     Browser[浏览器 Vue3 SPA]
     Desktop[桌面「账号星图」.lnk]
   end
-  subgraph Vite[Vite dev server · npm run dev · 8765]
+  subgraph Vite[client Vite dev · 5175 / server Express · 3003]
     Dev[Vue 3 源码 + HMR]
     API[/api/data GET·POST·DELETE/]
     Status[/api/status · lanIp/]
@@ -110,46 +106,31 @@ flowchart TB
 ## 6. 目录结构
 
 ```
-D:/Projects/account-atlas/
-├── vue-app/                     # 新工程（本次重构产出）
-│   ├── package.json             # vue / vite / @vitejs/plugin-vue / pinia
-│   ├── vite.config.js           # base:'./'  outDir:'dist'
-│   ├── index.html               # Vite 入口（保留主题预载、manifest、PWA meta）
-│   ├── public/                  # 静态资源：logo.svg / icon*.png /
-│   │   ├── icons/               #   app-icon.ico / icons/ / manifest / sw.js
+account-atlas-manager/
+├── client/                     # Vue3 + Vite 前端
+│   ├── package.json            # vue / vite / @vitejs/plugin-vue / pinia
+│   ├── vite.config.js           # base:'./'，proxy /api→后端，前端端口 5175
+│   ├── index.html               # Vite 入口（主题预载、manifest、PWA meta）
+│   ├── public/                 # manifest / sw.js / icons / 应用图标
 │   └── src/
-│       ├── main.js              # createApp + Pinia + 全局样式
+│       ├── main.js             # createApp + Pinia + 全局样式
 │       ├── App.vue              # 应用外壳：TopBar / 四视图 / TabBar / Sheet / Toast / 状态牌
 │       ├── core/
-│       │   ├── constants.js     # CATS / CAT_META / PRESETS(111) / SKINS / ICON / LEGACY_CAT
+│       │   ├── constants.js     # CATS / CAT_META / PRESETS / SKINS / ICON / LEGACY_CAT
 │       │   ├── utils.js         # esc / zh / uid / cleanDomain / platformKey / favIcon / brand / display
 │       │   ├── api.js            # DISK 同步层：load / save / status
 │       │   └── catalog.js        # 纯函数：finalCat / allPlatforms / migrateCats / clashAccount
 │       ├── stores/atlas.js       # Pinia：state + actions + undo + 导入导出 + 示例数据
-│       ├── components/
-│       │   ├── AppTile.vue        # 图标+文字宫格单元（复用全站）
-│       │   ├── WalletDeck.vue    # 卡片轮播外壳：coverflow 3D 层次 + 拖拽/箭头/圆点/方向键切换
-│       │   ├── WalletCard.vue    # 邮箱/手机号卡片
-│       │   ├── FavIcon.vue       # 图标：本地→远程 favicon→文字回退
-│       │   ├── TopBar.vue / TabBar.vue / Toast.vue / ServicePill.vue / Spotlight.vue
-│       │   └── SheetHost.vue     # 弹层容器（Teleport + 动态组件）
-│       ├── views/
-│       │   ├── HomeView.vue      # 卡片 + 全部网站宫格 + 最近添加
-│       │   ├── SitesView.vue      # 分类筛选 + 宫格 + 行内删除
-│       │   ├── GraphView.vue     # 关系图（完整复刻：布局 / 聚焦 / 动画）
-│       │   └── SettingsView.vue  # 全局设置（分组 / 显示 / 数据 / 其他）
-│       └── sheets/
-│           ├── DetailSheet.vue    # 身份详情 / 网站详情
-│           ├── IdentityForm.vue   # 身份新增与编辑
-│           ├── AccountForm.vue    # 网站新增与编辑（含同名去重、平台联想）
-│           ├── PickAppsSheet.vue  # 从平台库批量选网站（宫格）
-│           ├── GroupSheet.vue     # ★ 全局平台归类（100 平台 / 搜索 / 拖拽 / 变更提示）
-│           ├── CatPicker.vue      # 11 分类图标宫格选择器
-│           └── MiscSheets.vue     # 确认删除 / 卡片排序 / 同步
-├── _legacy/                     # 旧测试产物 / 旧启动脚本归档（不参与运行；旧静态站点已清除）
-├── open-account-atlas.vbs        # 桌面入口：只打开主页（启动需先 npm run dev）
-├── atlas-data.json                # 数据文件（结构不变）
-└── 账号星图-Vue3产品技术方案.md   # 本文档
+│       ├── components/          # AppTile / WalletDeck / WalletCard / FavIcon / TopBar / TabBar / Toast / ServicePill / Spotlight / SheetHost
+│       ├── views/               # HomeView / SitesView / GraphView / SettingsView
+│       └── sheets/              # DetailSheet / IdentityForm / AccountForm / PickAppsSheet / GroupSheet / CatPicker / MiscSheets
+├── server/                     # Express 后端
+│   ├── package.json            # express / cors
+│   ├── src/index.js            # 静态托管 + /api/status + /api/data
+│   └── data/                   # atlas-data.json（不入库、部署不覆盖）
+├── package.json                # 聚合脚本：dev / build / start / ship / ship:server / release
+├── deploy/app.json             # shipkit 部署配置（被 gitignore 忽略，不入库）
+└── 账号星图-Vue3产品技术方案.md  # 本文档
 ```
 
 ## 7. 组件设计
@@ -211,7 +192,7 @@ D:/Projects/account-atlas/
 | DELETE | `/api/data` | 删除数据文件 |
 | GET | `/*` | Vite dev server 提供 Vue 3 源码 + HMR；`npm run preview` 时托管 `dist`，`no-store`，含 CORS |
 
-启动：开发 `cd vue-app && npm run dev`；生产 `cd vue-app && npm run build && npm run preview` → 均监听 `0.0.0.0:8765`；桌面 `.lnk` 只打开 `http://127.0.0.1:8765/`。
+启动：开发 `npm run dev`（后端 3003 + 前端 5175，`/api` 代理）；生产 `npm run build` 后 `npm run start`（Express 托管 `client/dist`，端口读 `process.env.PORT || 3003`）。
 
 ## 10. 功能矩阵与迁移映射
 
@@ -244,22 +225,22 @@ D:/Projects/account-atlas/
 ## 12. 构建与部署
 
 ```bash
-cd vue-app
 npm install
 
-# 开发：源码 + HMR
-npm run dev          # Vite dev server，0.0.0.0:8765
+# 开发：后端 3003 + 前端 5175（/api 代理到后端），源码 + HMR
+npm run dev
 
-# 生产：构建产物 + 预览托管（同样带 /api/* 插件）
-npm run build        # -> vue-app/dist/
-npm run preview      # 托管 dist，0.0.0.0:8765
+# 生产：构建前端到 client/dist，由 Express 托管
+npm run build        # -> client/dist/
+npm run start        # node server/src/index.js，托管 client/dist
 ```
 
-> 生产模式下改动代码后必须重新 `npm run build`；若 `dist` 被运行中的 preview 占用导致清空失败，先停 preview 再构建，然后重新 `npm run preview`。
+> 生产模式下改动代码后必须重新 `npm run build`；若 `dist` 被运行中的后端占用导致清空失败，先停后端再构建。
 
-- `vite.config.js` 关键项：`base: './'`、`build.outDir: 'dist'`、`emptyOutDir: true`、`assetsInlineLimit: 0`（图标走 public）、`server/preview: { port: 8765, host: '0.0.0.0', strictPort: true }`、内置 `atlasApi()` 插件。
-- `Cache-Control: no-store` 已保证发版后刷新即生效；dev 模式有 HMR，无需手工改 `?v=` 版本号。
-- PWA：`public/` 内放 manifest / 图标 / `sw.js`；`sw.js` 改为网络优先、仅缓存图标，避免缓存带 hash 的构建产物。
+- `client/vite.config.js` 关键项：`base: './'`、`build.outDir: 'dist'`、`server.proxy` 把 `/api` 代理到后端，前端端口 5175、`host: '0.0.0.0'`。
+- 后端 `server/src/index.js`：静态托管 `client/dist`，SPA catch-all 回退 `index.html`；端口读 `process.env.PORT || 3003`。
+- PWA：`client/public/` 内放 manifest / 图标 / `sw.js`；`sw.js` 网络优先、仅缓存图标，避免缓存带 hash 的构建产物。
+- 部署：`npm run ship`（前端）/ `npm run ship:server`（前端+后端重启）/ `npm run release`（升版本→构建→commit/tag→push→同步），产物同步到 `192.168.0.3:3103`。
 
 ## 13. 测试计划
 
@@ -279,7 +260,7 @@ npm run preview      # 托管 dist，0.0.0.0:8765
 | 示例数据回写覆盖真实数据 | 数据丢失 | 合并规则加 `demo` 拦截，已固化并写入回归用例 |
 | Service Worker 缓存旧版资源 | 发版后白屏 | `sw.js` 改网络优先；`no-store` 响应头 |
 | 图标 `icons/*.png` 缺失 404 | 控制台噪声 | 组件级 `onerror` 回退文字图标，不作为 JS 错误 |
-| 服务未启动 / 进程被回收 | 网址打不开 | 在 `vue-app/` 重新执行 `npm run dev`（开发）或 `npm run preview`（生产）；桌面 `.lnk` 只负责打开主页 |
+| 服务未启动 / 进程被回收 | 网址打不开 | 根目录重新执行 `npm run dev`（开发）或 `npm run start`（生产） |
 | 生产模式下改了代码但页面没变 | 看到旧界面 | 重新 `npm run build` 并重启 `npm run preview`（构建时需先停 preview 释放 `dist`） |
 | 拖拽在 Vue 重渲染下丢失指针 | 归类不可用 | 拖拽期间只改草稿、不重排 DOM；`pointerup` 一次性提交 |
 | 视觉回归 | 用户可感知 | 100% 复用 `styles.css`，新增样式仅 `scoped` |
