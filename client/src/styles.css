@@ -844,15 +844,19 @@ html[data-theme=light] .app-del{background:rgba(118,118,128,.12)}
 .sites-view.active{display:flex;flex-direction:column}
 .sites-view>.hello{flex:none}
 .sites-layout{display:flex;align-items:flex-start;gap:18px}
-.cat-side{flex:none;position:sticky;top:calc(var(--sites-top) + var(--sites-gap));align-self:flex-start;width:112px;margin:var(--sites-gap) 0 0 20px;height:calc(100dvh - var(--sites-top) - var(--sites-gap) - 20px);display:flex;flex-direction:column;gap:1px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--surface-2);border-radius:12px;padding:5px}
+.cat-side{flex:none;position:sticky;top:calc(var(--sites-top) + var(--sites-gap));align-self:flex-start;width:150px;margin:var(--sites-gap) 0 0 20px;height:calc(100dvh - var(--sites-top) - var(--sites-gap) - 20px);display:flex;flex-direction:column;gap:1px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--surface-2);border-radius:12px;padding:5px}
 .cat-side::-webkit-scrollbar{display:none}
-.cat-side button{flex:1 1 0;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 9px;min-height:32px;border-radius:8px;background:transparent;color:var(--secondary);font-size:13px;font-weight:500;text-align:left;transition:background .16s,color .16s,transform .25s var(--bounce)}
+.cat-side button{flex:1 1 0;display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 11px;min-height:36px;border-radius:10px;background:transparent;color:var(--secondary);font-size:13.5px;font-weight:500;text-align:left;transition:background .16s,color .16s,transform .25s var(--bounce)}
 .cat-side button:active{transform:scale(.98);background:var(--fill)}
 .cat-side button.zero{color:var(--tertiary)}
 .cat-side button.active{background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-weight:600}
 .cat-side button.viewing:not(.active){color:var(--tint);box-shadow:inset 2px 0 var(--tint)}
 .cat-side button small{font-size:11px;font-weight:600;color:var(--tertiary);font-variant-numeric:tabular-nums}
 .cat-side button.active small{color:var(--tint)}
+.side-ic{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;background:color-mix(in srgb,var(--cc) 84%,#000)}
+.side-ic span{display:grid;place-items:center}
+.side-ic svg{width:15px;height:15px;stroke-width:1.9;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+.side-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* 右栏随整页滚动，无内部滚动容器 */
 .sites-main{flex:1;min-width:0}
 html[data-theme=light] .cat-side{background:#fff}

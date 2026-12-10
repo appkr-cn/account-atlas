@@ -84,9 +84,13 @@ onBeforeUnmount(() => { store.ui.siteEdit = false; window.removeEventListener('s
 
     <div class="sites-layout">
       <aside class="cat-side" id="filters">
-        <button :class="{ active: active === '全部' }" @click="store.setCat('全部')">全部<small>{{ total }}</small></button>
+        <button :class="{ active: active === '全部' }" @click="store.setCat('全部')">
+          <span class="side-ic" style="--cc:#8e8e93"><svg viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="7.2" height="7.2" rx="2.2"/><rect x="13.2" y="3.6" width="7.2" height="7.2" rx="2.2"/><rect x="3.6" y="13.2" width="7.2" height="7.2" rx="2.2"/><rect x="13.2" y="13.2" width="7.2" height="7.2" rx="2.2"/></svg></span>
+          <span class="side-name">全部</span><small>{{ total }}</small>
+        </button>
         <button v-for="c in navCats" :key="c" :class="{ active: active === c, viewing: active === '全部' && viewingCat === c, zero: !countOf(c) }" @click="store.setCat(c)">
-          {{ c }}<small>{{ countOf(c) }}</small>
+          <span class="side-ic" :style="{ '--cc': (CAT_META[c] || CAT_META['其他']).c }"><span v-html="(CAT_META[c] || CAT_META['其他']).i"></span></span>
+          <span class="side-name">{{ c }}</span><small>{{ countOf(c) }}</small>
         </button>
       </aside>
 
