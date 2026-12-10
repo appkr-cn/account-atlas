@@ -39,8 +39,6 @@ export const useAtlas = defineStore('atlas', {
     },
     sheet: null,          // { type, payload }
     toast: null,          // { msg, action:{label,fn}, long, ms, id }
-    svc: { running: false },
-    lanIp: '',
     ready: false,
     undoStack: [],
   }),

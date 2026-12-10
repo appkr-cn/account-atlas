@@ -9,7 +9,6 @@ import SitesView from './views/SitesView.vue';
 import GraphView from './views/GraphView.vue';
 import SettingsView from './views/SettingsView.vue';
 import SheetHost from './components/SheetHost.vue';
-import ServicePill from './components/ServicePill.vue';
 import Toast from './components/Toast.vue';
 
 const store = useAtlas();
@@ -79,7 +78,6 @@ watch(() => store.ui.tab, () => scrollTo(0, 0));
       <button data-act="import" @click="act('import')"><span>导入备份</span><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg></button>
       <button data-act="demo" @click="act('demo')"><span>载入示例</span><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg></button>
       <div class="menu-sep"></div>
-      <button data-act="download" @click="act('download')"><span>下载 App<small>GitHub Releases</small></span><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
       <button data-act="wipe" class="destructive" @click="act('wipe')"><span>清空全部数据</span><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
     </div>
   </header>
@@ -130,7 +128,6 @@ watch(() => store.ui.tab, () => scrollTo(0, 0));
     </div>
   </div>
 
-  <ServicePill />
   <Toast />
   <input ref="fileEl" type="file" id="fileInput" accept="application/json" hidden @change="onFile">
 </template>

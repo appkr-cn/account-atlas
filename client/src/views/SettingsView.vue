@@ -72,11 +72,6 @@ function onFile(e) {
         <span class="cell-main"><span class="cell-title">加密同步</span><span class="cell-sub">在多个设备间同步数据</span></span>
         <span class="cell-detail">未开启</span>
       </button>
-      <button class="cell" @click="act('download')">
-        <span class="set-ic"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>
-        <span class="cell-main"><span class="cell-title">下载 App</span><span class="cell-sub">前往 GitHub Releases</span></span>
-        <svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
-      </button>
     </div>
     <p class="set-note">设置保存在这台设备上；导入或清空数据不会影响其他设备。</p>
 

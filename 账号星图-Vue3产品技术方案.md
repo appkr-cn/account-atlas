@@ -21,7 +21,7 @@
 | 局域网 | `/api/status` 动态返回 `lanIp`，本地与局域网双地址可用 |
 | 网站分类 | **已锁死**：按平台自动归类，不提供单站改分类、也不提供「设置 → 网站分组」全局调整入口；历史数据里的 `catMap` / `catLocked` 仍由 `finalCat()` 尊重，保证既有分类不跳变 |
 | 删除网站 | **只有开启「编辑」后才能删除**：网站页卡片与网站详情用 `ui.siteEdit`（离开该页自动退出）；身份详情的网站列表用 `ui.idEdit`（每次打开重置），删除均先弹确认、可撤销 |
-| 左下角 | `ServicePill.vue` 为纯状态牌（开发模式显示开发服务运行中，生产模式显示生产状态），**不再有启停开关** |
+| 左下角 | 服务状态牌已移除：部署到服务器后，前端不再探测 / 展示本地开发服务状态；后端 `/api/status` 仅供上线健康检查 |
 | 部署 | shipkit 同步到 `192.168.0.3`，systemd 服务 `account-atlas-manager.service`，端口 3103，健康检查 `GET /api/status` |
 
 > 下文第 2–16 节记录的是 v1.0 重构当时的方案（旧 `vue-app/`、8765 端口、Vite 插件承载 API、C 盘迁移等），作为历史记录保留；凡涉及运行方式、目录结构、API 承载进程的描述，均以本章为准。
@@ -114,14 +114,14 @@ account-atlas-manager/
 │   ├── public/                 # manifest / sw.js / icons / 应用图标
 │   └── src/
 │       ├── main.js             # createApp + Pinia + 全局样式
-│       ├── App.vue              # 应用外壳：TopBar / 四视图 / TabBar / Sheet / Toast / 状态牌
+│       ├── App.vue              # 应用外壳：TopBar / 四视图 / TabBar / Sheet / Toast
 │       ├── core/
 │       │   ├── constants.js     # CATS / CAT_META / PRESETS / SKINS / ICON / LEGACY_CAT
 │       │   ├── utils.js         # esc / zh / uid / cleanDomain / platformKey / favIcon / brand / display
 │       │   ├── api.js            # DISK 同步层：load / save / status
 │       │   └── catalog.js        # 纯函数：finalCat / allPlatforms / migrateCats / clashAccount
 │       ├── stores/atlas.js       # Pinia：state + actions + undo + 导入导出 + 示例数据
-│       ├── components/          # AppTile / WalletDeck / WalletCard / FavIcon / TopBar / TabBar / Toast / ServicePill / Spotlight / SheetHost
+│       ├── components/          # AppTile / WalletDeck / WalletCard / FavIcon / TopBar / TabBar / Toast / Spotlight / SheetHost
 │       ├── views/               # HomeView / SitesView / GraphView / SettingsView
 │       └── sheets/              # DetailSheet / IdentityForm / AccountForm / PickAppsSheet / GroupSheet / CatPicker / MiscSheets
 ├── server/                     # Express 后端
@@ -137,7 +137,7 @@ account-atlas-manager/
 
 | 组件 | 职责 | 关键 props / emits |
 |---|---|---|
-| `App.vue` | 主题、导航、全局弹层、Toast、服务状态的编排 | — |
+| `App.vue` | 主题、导航、全局弹层、Toast 的编排 | — |
 | `TopBar.vue` | 标题、主题切换、搜索、添加、更多菜单 | `tab` / `emit('action')` |
 | `TabBar.vue` | 4 页签 + 滑块动画 | `active` / `emit('change')` |
 | `AppTile.vue` | 图标 + 文字宫格单元，可选删除角标 | `account`, `del` / `open`,`delete` |
@@ -145,7 +145,6 @@ account-atlas-manager/
 | `WalletDeck.vue` | 卡片轮播：scroll 驱动 coverflow 3D（旋转/缩放/变暗）、鼠标拖拽吸附、左右箭头、可点圆点、← → 方向键、点非当前卡片先居中 | — / `open` |
 | `GroupSheet.vue` | 全局归类：平台库、搜索、拖拽换组、草稿、保存 | `platforms` / `save(draft)` |
 | `CatPicker.vue` | 11 分类彩色图标宫格 + 当前高亮 | `current` / `pick(cat)` |
-| `ServicePill.vue` | 左下角纯状态牌「Vue 3 开发服务运行中」，无启停交互 | — |
 | `SheetHost.vue` | 统一弹层（遮罩、下滑关闭、锁滚动），按类型渲染 sheets | `sheet` 状态来自 store |
 
 **设计要点**
@@ -207,7 +206,6 @@ account-atlas-manager/
 | 全局平台归类（100 平台 / 搜索 / 拖拽 / 变更提示） | `groupSheet` `pickCat` | `GroupSheet` + `CatPicker` | P0 |
 | 删除确认 + 撤销 | `confirmSheet` `undoToast` | `MiscSheets` + store `undo` | P0 |
 | 导入 / 导出备份（含 catMap） | `exportData` `importData` | store | P0 |
-| 服务状态（网页内展示，v1.1 已移除启停） | `SVC` | `ServicePill` 纯状态牌 + `core/api.js` | P0 |
 | 关系图 | `Graph` | `GraphView`（完整复刻：布局 / 聚焦 / 动画） | P1 |
 | 搜索 Spotlight | `openSpot` | `Spotlight.vue` | P1 |
 | 卡片排序 | `orderSheet` | `MiscSheets` | P1 |
@@ -250,7 +248,7 @@ npm run start        # node server/src/index.js，托管 client/dist
 | 视图 | 四页签切换；主页宫格全部网站；网站页分类筛选；图标三级降级 |
 | 交互 | 身份 / 网站新增编辑；同名去重保留原有记录；删除确认；导入导出（含 catMap） |
 | 全局归类 | 面板列出全部预设 + 自定义平台；搜索过滤；点击换分类提示「A → B」；拖拽换组；保存后所有账号同步、新增网站沿用 |
-| 服务 | `/api/status` 返回 lanIp；`npm run dev` 启动后状态牌显示运行中；本机 + 局域网首页均 200；无启停请求 |
+| 服务 | 后端 `/api/status` 供上线健康检查；前端不再轮询状态；本机 + 局域网首页均 200 |
 | 回归 | 0 JS 运行时错误；与迁移前 `atlas-data.json` 逐字段比对一致 |
 
 ## 14. 风险与对策

@@ -25,7 +25,6 @@ export function runAction(act, store, fileInput) {
       });
       break;
     case 'sync': store.openSheet('sync'); break;
-    case 'download': store.showToast('请在 GitHub Releases 搜索「账号星图」下载桌面版'); break;
     default: break;
   }
 }
