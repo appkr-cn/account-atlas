@@ -1,7 +1,7 @@
 /**
  * 账号星图后端入口（Express）
  * 与 reader 等项目同一套约定：systemd 跑 `node server/src/index.js`，
- * 端口由环境变量 PORT 注入（对外 3103，本机 dev 缺省 3003）。
+ * 端口由环境变量 PORT 注入（对外 3103，本机 dev 缺省 3103）。
  *
  * 职责：
  *   - 托管 client/dist 前端构建产物（SPA catch-all）
@@ -14,7 +14,7 @@ const fs = require('fs');
 const express = require('express');
 const cors = require('cors');
 
-const PORT = Number(process.env.PORT) || 3003;
+const PORT = Number(process.env.PORT) || 3103;
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const DATA_FILE = path.join(DATA_DIR, 'atlas-data.json');
 const DIST = path.join(__dirname, '..', '..', 'client', 'dist');

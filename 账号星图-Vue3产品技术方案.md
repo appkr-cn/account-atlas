@@ -10,7 +10,7 @@
 
 | 模式 | 命令（项目根目录） | 服务内容 | 适用场景 |
 |---|---|---|---|
-| 开发 | `npm run dev` | 后端 3003（`node --watch`）+ 前端 5175（Vite 源码 + HMR，`/api` 代理到后端） | 改代码、调样式 |
+| 开发 | `npm run dev` | 后端 3103（`node --watch`）+ 前端 5103（Vite 源码 + HMR，`/api` 代理到后端） | 改代码、调样式 |
 | 生产 | `npm run build` → `npm run start` | Express 托管 `client/dist`，SPA fallback 到 `index.html`，提供 `/api/*` | 日常使用、演示、对外 |
 
 | 项 | 当前实现 |
@@ -34,7 +34,7 @@
 
 - 形态：**本地优先（Local-first）PWA**，浏览器打开即用，无账号、无云端数据库、不存密码。
 - 数据主权：全部数据落在本机 `atlas-data.json`，可选加密同步（Gist）为增值能力。
-- 服务形态：**Vue3 前端 + Express 后端双端** —— 根目录 `npm run dev` 并发起后端（3003）与前端（5175，`/api` 代理到后端）；数据落盘 `server/data/atlas-data.json`。
+- 服务形态：**Vue3 前端 + Express 后端双端** —— 根目录 `npm run dev` 并发起后端（3103）与前端（5103，`/api` 代理到后端）；数据落盘 `server/data/atlas-data.json`。
 - 访问面：本机 `127.0.0.1` + 同一 WiFi 下局域网 `0.0.0.0`，手机 / 平板可直接访问。
 
 ## 2. 现有实现与重构动因
@@ -85,7 +85,7 @@ flowchart TB
     Browser[浏览器 Vue3 SPA]
     Desktop[桌面「账号星图」.lnk]
   end
-  subgraph Vite[client Vite dev · 5175 / server Express · 3003]
+  subgraph Vite[client Vite dev · 5103 / server Express · 3103]
     Dev[Vue 3 源码 + HMR]
     API[/api/data GET·POST·DELETE/]
     Status[/api/status · lanIp/]
@@ -109,7 +109,7 @@ flowchart TB
 account-atlas-manager/
 ├── client/                     # Vue3 + Vite 前端
 │   ├── package.json            # vue / vite / @vitejs/plugin-vue / pinia
-│   ├── vite.config.js           # base:'./'，proxy /api→后端，前端端口 5175
+│   ├── vite.config.js           # base:'./'，proxy /api→后端，前端端口 5103
 │   ├── index.html               # Vite 入口（主题预载、manifest、PWA meta）
 │   ├── public/                 # manifest / sw.js / icons / 应用图标
 │   └── src/
@@ -191,7 +191,7 @@ account-atlas-manager/
 | DELETE | `/api/data` | 删除数据文件 |
 | GET | `/*` | Vite dev server 提供 Vue 3 源码 + HMR；`npm run preview` 时托管 `dist`，`no-store`，含 CORS |
 
-启动：开发 `npm run dev`（后端 3003 + 前端 5175，`/api` 代理）；生产 `npm run build` 后 `npm run start`（Express 托管 `client/dist`，端口读 `process.env.PORT || 3003`）。
+启动：开发 `npm run dev`（后端 3103 + 前端 5103，`/api` 代理）；生产 `npm run build` 后 `npm run start`（Express 托管 `client/dist`，端口读 `process.env.PORT || 3103`）。
 
 ## 10. 功能矩阵与迁移映射
 
@@ -225,7 +225,7 @@ account-atlas-manager/
 ```bash
 npm install
 
-# 开发：后端 3003 + 前端 5175（/api 代理到后端），源码 + HMR
+# 开发：后端 3103 + 前端 5103（/api 代理到后端），源码 + HMR
 npm run dev
 
 # 生产：构建前端到 client/dist，由 Express 托管
@@ -235,8 +235,8 @@ npm run start        # node server/src/index.js，托管 client/dist
 
 > 生产模式下改动代码后必须重新 `npm run build`；若 `dist` 被运行中的后端占用导致清空失败，先停后端再构建。
 
-- `client/vite.config.js` 关键项：`base: './'`、`build.outDir: 'dist'`、`server.proxy` 把 `/api` 代理到后端，前端端口 5175、`host: '0.0.0.0'`。
-- 后端 `server/src/index.js`：静态托管 `client/dist`，SPA catch-all 回退 `index.html`；端口读 `process.env.PORT || 3003`。
+- `client/vite.config.js` 关键项：`base: './'`、`build.outDir: 'dist'`、`server.proxy` 把 `/api` 代理到后端，前端端口 5103、`host: '0.0.0.0'`。
+- 后端 `server/src/index.js`：静态托管 `client/dist`，SPA catch-all 回退 `index.html`；端口读 `process.env.PORT || 3103`。
 - PWA：`client/public/` 内放 manifest / 图标 / `sw.js`；`sw.js` 网络优先、仅缓存图标，避免缓存带 hash 的构建产物。
 - 部署：`npm run ship`（前端）/ `npm run ship:server`（前端+后端重启）/ `npm run release`（升版本→构建→commit/tag→push→同步），产物同步到 `192.168.0.3:3103`。
 

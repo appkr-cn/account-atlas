@@ -36,7 +36,7 @@ account-atlas-manager/
 ```bash
 npm install          # 安装根依赖（concurrently）
 
-npm run dev          # 前后端并发起：后端 3003，前端 5175（/api 代理到后端）
+npm run dev          # 前后端并发起：后端 3103，前端 5103（/api 代理到后端）
 npm run build        # 仅构建前端到 client/dist
 npm run start        # 直接跑后端（托管 client/dist）
 ```
