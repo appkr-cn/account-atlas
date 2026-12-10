@@ -59,7 +59,21 @@ docs: 补充提交与发布规范
 - 唯一来源：根 `package.json`；`client/package.json`、`server/package.json` 三处同步，由 `deploy/publish.mjs` 写回。
 - 发版后用 `grep -rn "<旧版本>"` 确认没有残留。
 
-## 6. 哪些不入库
+## 6. 发版流程
+
+- 日常改动收尾一律 `npm run release`，不手工 `git commit` / `git push`；推完 GitHub 直接同步服务器。
+- `release` 等价手工步骤，顺序固定：
+  1. 升版本（默认 PATCH；`--minor` / `--major` 改升位），根 / client / server 三处 `package.json` 同步
+  2. 在 `CHANGELOG.md` 顶部插入 `## vX.Y.Z — 日期`
+  3. `npm run build`
+  4. `git add -A` → `git commit -m "release: vX.Y.Z"`
+  5. `git tag -a vX.Y.Z -m "<要点>"`
+  6. `git push origin HEAD --follow-tags`
+  7. 打包 `client/dist` → scp 到服务器 → 原子替换 → 写 `VERSION` → 健康检查探活 15 秒
+- 只推产物：`npm run ship`；连后端并重启：`npm run ship:server`。
+- 脚本选项：`--server`（连后端）、`--no-ship`（只推 GitHub）、`--no-bump`（不升版本）、`--minor` / `--major`、`--dry-run`、`--message` / `--notes`。
+
+## 7. 哪些不入库
 
 - 不提交 `node_modules/`、`dist/`、`server/data/*.json`、`*.log`、`deploy/sync.config.json`、`.workbuddy/`。
 - 提交与代码里不写本机绝对路径、个人账号；服务器地址只出现在部署配置与部署文档中。

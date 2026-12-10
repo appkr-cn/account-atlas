@@ -99,7 +99,7 @@ npm start          # 生产启动（后端托管 client/dist）
 ## 9. 版本与发布
 
 - 版本号唯一来源：根 `package.json`；`client/`、`server/` 三处同步。
-- 版本位由改动性质决定：
+- 版本位默认 **PATCH**；由改动性质决定：
 
 | 改动 | 升位 |
 |---|---|
@@ -107,8 +107,8 @@ npm start          # 生产启动（后端托管 client/dist）
 | 新功能、界面重构、默认行为变化 | MINOR |
 | 修缺陷、样式文案、内部重构 | PATCH |
 
+- **收尾一律走 `npm run release`**：改动自测通过后，用它升版本 → CHANGELOG 顶部插入 → 构建 → commit + 注解标签 `vX.Y.Z` → push → 同步服务器；不再手工 `git commit` / `git push`。只想推产物用 `npm run ship`，连后端并重启用 `npm run ship:server`。
 - 纯文档、测试、依赖升级不单独占版本号，随下一次一起发。
-- 发版命令：`npm run release`（升版本 → 构建 → commit + 注解标签 `vX.Y.Z` → push → 同步服务器）；只推产物用 `npm run ship`，连后端并重启用 `npm run ship:server`。
 - 发布脚本 `deploy/publish.mjs` 在 `CHANGELOG.md` 顶部插入新版本节；条目要点经 `--message` / `--notes` 传入。
 - 打版后用 `grep -rn "<旧版本>"` 确认没有残留。
 - 提交信息格式、tag 规则、CHANGELOG 写法见 `docs/GIT-RULES.md`，本文件不重复。
