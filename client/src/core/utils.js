@@ -90,14 +90,6 @@ export const hd = (h, privacy) => privacy ? String(h).slice(0, 1) + '•••' 
 export function caps(ids, idById, privacy) {
   return ids.map(idById).filter(Boolean).map(i => `<span class="cap" style="--c:${i.color}"><i></i>${esc(i.label || (i.type === 'login' ? LOGIN[provOf(i)].short : display(i, privacy)))}</span>`).join('');
 }
-export function dayLabel(t) {
-  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
-  const d = new Date(t); d.setHours(0, 0, 0, 0);
-  const diff = Math.round((d0 - d) / DAY);
-  if (diff === 0) return ['', '今天', true];
-  if (diff === 1) return ['', '昨天', true];
-  return [`${d.getMonth() + 1}月`, String(d.getDate()), false];
-}
 export function makeIcon(file) {
   return new Promise((resolve, reject) => {
     const r = new FileReader();

@@ -2,10 +2,7 @@
 import { computed } from 'vue';
 import { useAtlas } from '../stores/atlas.js';
 import { ICON, KINDS } from '../core/constants.js';
-import { dayLabel } from '../core/utils.js';
-import { finalCat } from '../core/catalog.js';
 import AppTile from '../components/AppTile.vue';
-import Reel from '../components/Reel.vue';
 import WalletDeck from '../components/WalletDeck.vue';
 
 const store = useAtlas();
@@ -18,16 +15,6 @@ const summary = computed(() => {
   return (store.identities.length || a)
     ? `${e} 个邮箱、${p} 个手机号${l ? `、${l} 个登录账号` : ''}，关联着 ${a} 个网站与 App`
     : '先添加一个邮箱或手机号';
-});
-const timeline = computed(() => {
-  const list = store.accounts.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 5);
-  const groups = [];
-  list.forEach(a => {
-    const key = new Date(a.createdAt || Date.now()).toDateString();
-    const g = groups.find(x => x.key === key);
-    g ? g.items.push(a) : groups.push({ key, t: a.createdAt || Date.now(), items: [a] });
-  });
-  return groups.map(g => ({ ...g, label: dayLabel(g.t) }));
 });
 
 function openIdentity(id) { store.openSheet('identity', { id }); }
@@ -58,19 +45,6 @@ function addAccount() { store.openSheet('accountForm', { presetId: store.current
         <button class="app add" @click="addAccount"><span class="icon" v-html="ICON.plus"></span><span>添加</span></button>
         <div v-if="!store.sortedAccounts.length" class="grid-empty">还没有网站，点「添加」开始。</div>
       </div></div>
-    </div>
-
-    <div class="block">
-      <div class="block-head"><div><h2>最近添加</h2><p class="block-sub">按时间排列</p></div></div>
-      <div class="timeline" id="timeline">
-        <div v-for="g in timeline" :key="g.key" class="day">
-          <div class="day-date" :class="{ today: g.label[2] }"><small>{{ g.label[0] }}</small><b>{{ g.label[1] }}</b></div>
-          <div class="day-items">
-            <Reel v-for="a in g.items" :key="a.id" :account="a" :meta="finalCat(a, store.catMap)" @open="openAccount" />
-          </div>
-        </div>
-        <div v-if="!timeline.length" class="grid-empty">添加的网站会按时间出现在这里。</div>
-      </div>
     </div>
   </section>
 </template>
