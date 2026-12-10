@@ -1,6 +1,6 @@
 # AGENTS.md — 账号星图 Atlas 协作规范
 
-> 本文件由 `_shipkit/AGENTS.template.md` 按本项目现状填充生成。规则变更直接改本文件，不要只在对话里口头约定；每条新规则补一句「为什么」，否则下次会被绕过。文件控制在 300 行内，超出细节挪进 `docs/`。
+> 本文件按本项目现状填充生成。规则变更直接改本文件，不要只在对话里口头约定；每条新规则补一句「为什么」，否则下次会被绕过。文件控制在 300 行内，超出细节挪进 `docs/`。
 
 ---
 
@@ -108,15 +108,15 @@ npm start          # 生产启动（后端托管 client/dist）
 | 修缺陷、样式文案、内部重构 | PATCH |
 
 - 纯文档、测试、依赖升级不单独占版本号，随下一次一起发。
-- 发版命令：`npm run release`（升版本 → 构建 → commit + 注解标签 `vX.Y.Z` → push → 同步服务器）。
-- CHANGELOG 由人工在发版前更新到 `CHANGELOG.md` 顶部；脚本不自动写入。
+- 发版命令：`npm run release`（升版本 → 构建 → commit + 注解标签 `vX.Y.Z` → push → 同步服务器）；只推产物用 `npm run ship`，连后端并重启用 `npm run ship:server`。
+- 发布脚本 `deploy/publish.mjs` 在 `CHANGELOG.md` 顶部插入新版本节；条目要点经 `--message` / `--notes` 传入。
 - 打版后用 `grep -rn "<旧版本>"` 确认没有残留。
 - 提交信息格式、tag 规则、CHANGELOG 写法见 `docs/GIT-RULES.md`，本文件不重复。
 
 ## 10. 部署
 
 - 形态：单进程 Express，对外 **3103**（systemd 注入 `PORT`）；数据落在持久目录 `server/data/`，重建不丢。
-- 部署配置：`deploy/app.json`（不入库）；产物由 shipkit 同步到 `192.168.0.3:/opt/apps/account-atlas-manager`，systemd 服务 `account-atlas-manager.service`，健康检查 `GET /api/status`。
+- 部署配置：`deploy/sync.config.json`（不入库）；产物由 `deploy/sync.mjs` 同步到 `192.168.0.3:/opt/apps/account-atlas-manager`，systemd 服务 `account-atlas-manager.service`，健康检查 `GET /api/status`。
 - 应用**没有**登录体系，仅在内网使用；暴露到公网前必须在反代层加 Basic Auth 或限制内网。
 - 生产构建与开发构建分开：开发期后端只提供 API，页面走前端 dev server，避免「改了代码却看到旧页面」。
 

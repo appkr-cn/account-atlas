@@ -7,9 +7,9 @@
     "build": "npm run build --prefix client",
     "preview": "npm run preview --prefix client",
     "start": "node server/src/index.js",
-    "ship": "node \"D:/Projects/_shipkit/ship.mjs\"",
-    "ship:server": "npm run build && node \"D:/Projects/_shipkit/ship.mjs\" --server --restart",
-    "release": "node \"D:/Projects/_shipkit/release.mjs\""
+    "ship": "npm run build && node deploy/sync.mjs",
+    "ship:server": "npm run build && node deploy/sync.mjs --server --restart",
+    "release": "node deploy/publish.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

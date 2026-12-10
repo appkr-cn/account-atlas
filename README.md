@@ -28,7 +28,10 @@ account-atlas-manager/
 │   ├── package.json
 │   └── src/index.js         # 静态托管 + /api/status + /api/data
 ├── package.json             # 聚合脚本（dev / build / start / ship / ship:server / release）
-└── deploy/app.json          # shipkit 部署配置（被 gitignore 忽略，不入库）
+└── deploy/                  # 发布脚本与同步配置（sync.config.json 不入库）
+    ├── publish.mjs           # 发版主流程
+    ├── sync.mjs              # 产物同步服务器
+    └── sync.config.example.json
 ```
 
 ## 本地开发
@@ -44,7 +47,7 @@ npm run start        # 直接跑后端（托管 client/dist）
 - 开发模式前端由 Vite 提供源码 + HMR，`/api` 经代理贯通后端进程。
 - 生产模式由 Express 托管 `client/dist`，SPA 路由 fallback 到 `index.html`。
 
-## 部署（shipkit）
+## 部署
 
 - 目标：局域网服务器 `192.168.0.3`，目录 `/opt/apps/account-atlas-manager`，systemd 服务 `account-atlas-manager.service`，对外端口 **3103**。
 - 健康检查：`GET /api/status`。
