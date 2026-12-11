@@ -11,4 +11,4 @@ server/data/.dev-port
 .workbuddy/
 
 # 部署配置（含服务器地址）
-deploy/sync.config.json
+deploy/host.json

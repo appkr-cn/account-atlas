@@ -64,6 +64,8 @@
 npm run dev        # 本地开发：前端 5103、后端 3103（/api 代理到后端），源码 + HMR
 npm run build      # 构建前端到 client/dist
 npm start          # 生产启动（后端托管 client/dist）
+npm run ship       # 构建 + 推前端产物到服务器（不升版本、不打标签）
+npm run release    # 发版：构建通过 → 升版本 → commit + tag → push --follow-tags → 同步服务器
 ```
 
 规则：
@@ -107,16 +109,16 @@ npm start          # 生产启动（后端托管 client/dist）
 | 新功能、界面重构、默认行为变化 | MINOR |
 | 修缺陷、样式文案、内部重构 | PATCH |
 
-- **收尾一律走 `npm run release`**：改动自测通过后，用它升版本 → CHANGELOG 顶部插入 → 构建 → commit + 注解标签 `vX.Y.Z` → push → 同步服务器；不再手工 `git commit` / `git push`。只想推产物用 `npm run ship`，连后端并重启用 `npm run ship:server`。
+- **收尾一律走 `npm run release`**：过门禁（主干干净、构建与冒烟通过）后，用它升版本 → CHANGELOG 顶部插入 → commit + 注解标签 `vX.Y.Z` → `push --follow-tags` → 同步服务器；不再手工 `git commit` / `git push`。只想推产物用 `npm run ship`，连后端并重启用 `npm run ship:server`。
 - 纯文档、测试、依赖升级不单独占版本号，随下一次一起发。
-- 发布脚本 `deploy/publish.mjs` 在 `CHANGELOG.md` 顶部插入新版本节；条目要点经 `--message` / `--notes` 传入。
+- 发布脚本 `deploy/release.mjs` 在 `CHANGELOG.md` 顶部插入新版本节；条目要点经 `--message` / `--notes` 传入。
 - 打版后用 `grep -rn "<旧版本>"` 确认没有残留。
 - 提交信息格式、tag 规则、CHANGELOG 写法见 `docs/GIT-RULES.md`，本文件不重复。
 
 ## 10. 部署
 
 - 形态：单进程 Express，对外 **3103**（systemd 注入 `PORT`）；数据落在持久目录 `server/data/`，重建不丢。
-- 部署配置：`deploy/sync.config.json`（不入库）；产物由 `deploy/sync.mjs` 同步到 `192.168.0.3:/opt/apps/account-atlas-manager`，systemd 服务 `account-atlas-manager.service`，健康检查 `GET /api/status`。
+- 部署配置：`deploy/host.json`（不入库）；产物由 `deploy/ship.mjs` 同步到 `192.168.0.3:/opt/apps/account-atlas-manager`，systemd 服务 `account-atlas-manager.service`，健康检查 `GET /api/status`。
 - 应用**没有**登录体系，仅在内网使用；暴露到公网前必须在反代层加 Basic Auth 或限制内网。
 - 生产构建与开发构建分开：开发期后端只提供 API，页面走前端 dev server，避免「改了代码却看到旧页面」。
 
@@ -132,15 +134,13 @@ npm start          # 生产启动（后端托管 client/dist）
 
 ## 12. 已知陷阱
 
-按「现象 → 原因 → 正确做法」记录踩过的坑，每条都写清楚为什么，避免第二次踩。
+通用环境 / 工具陷阱（SW 缓存旧资源、旧 dist、EBUSY 占用等）见 `AGENTS.template.md` 第 12 节，这里只记录本项目专属项。按「现象 → 原因 → 正确做法」记录。
 
 | 现象 | 原因 | 正确做法 |
 |---|---|---|
 | 示例数据刷新后覆盖真实数据 | 服务停机时示例被回写 | demo 标记的数据绝不写盘，合并规则拦截 |
-| 发版后白屏或仍显示旧界面 | SW 缓存了旧资源 | `sw.js` 网络优先、仅缓存图标；页面 `no-store`；改代码后重新 `build` |
 | 图标 404 控制台噪声 | 预设图标缺失 | 组件级 `onerror` 回退文字图标，不计为 JS 错误 |
 | 拖拽归类时丢失指针 | Vue 重渲染丢失 DOM 指针 | 拖拽期只改草稿、不重排 DOM，`pointerup` 一次性提交 |
-| 生产改代码却看到旧界面 | 未重新构建，或 `dist` 被运行中的后端占用 | 重新 `npm run build`；`dist` 被占用先停后端再构建 |
 
 ## 13. 术语
 

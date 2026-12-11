@@ -50,13 +50,13 @@ docs: 补充提交与发布规范
 - 文件：根目录 `CHANGELOG.md`，遵循 Keep a Changelog 风格。
 - 版本节格式：`## vX.Y.Z — YYYY-MM-DD`（全角破折号前后各一个空格），最新版本在最顶部。
 - 分类：`新增` / `调整` / `修复` / `移除`，按需出现，不写空段。
-- 发布脚本 `deploy/publish.mjs` 在 `# 变更记录` 标题下插入新版本节；条目要点通过 `--message` / `--notes` 传入，默认归入「调整」。
+- 发布脚本 `deploy/release.mjs` 在 `# 变更记录` 标题下插入新版本节；条目要点通过 `--message` / `--notes` 传入，默认归入「调整」。
 - 纯文档、测试、依赖升级不单独占版本号，记录进随附版本条目。
 - 条目正文不写提交短 hash。
 
 ## 5. 版本号一致性
 
-- 唯一来源：根 `package.json`；`client/package.json`、`server/package.json` 三处同步，由 `deploy/publish.mjs` 写回。
+- 唯一来源：根 `package.json`；`client/package.json`、`server/package.json` 三处同步，由 `deploy/release.mjs` 写回。
 - 发版后用 `grep -rn "<旧版本>"` 确认没有残留。
 
 ## 6. 发版流程
@@ -75,5 +75,5 @@ docs: 补充提交与发布规范
 
 ## 7. 哪些不入库
 
-- 不提交 `node_modules/`、`dist/`、`server/data/*.json`、`*.log`、`deploy/sync.config.json`、`.workbuddy/`。
+- 不提交 `node_modules/`、`dist/`、`server/data/*.json`、`*.log`、`deploy/host.json`、`.workbuddy/`。
 - 提交与代码里不写本机绝对路径、个人账号；服务器地址只出现在部署配置与部署文档中。

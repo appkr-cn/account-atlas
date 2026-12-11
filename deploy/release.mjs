@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// 一条命令发布：升版本 → 构建 → 提交并推 GitHub → 产物同步服务器
+// 一条命令发布：门禁 → tag 查重 → 构建 → 升版本 → 提交并推 GitHub → 产物同步服务器
 //   npm run release                          默认：patch 升版本，推 GitHub，同步前端到服务器
+//   npm run release -- --major / --minor     升 major / minor 版本位
 //   npm run release -- --server               连后端一起同步并重启服务
 //   npm run release -- --no-ship              只推 GitHub，不动服务器
 //   npm run release -- --no-bump              不升版本（只提交推送）
-//   npm run release -- --minor                升 minor 版本位
-//   npm run release -- --major                升 major 版本位
 //   npm run release -- --dry-run              只打印将执行的动作
 //   npm run release -- --message "要点"       写进提交信息与 CHANGELOG 备注
 
@@ -49,6 +48,13 @@ function today() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
+function bumpVersion(v, kind) {
+  const [maj, min, patch] = v.split('.').map(Number);
+  if (kind === 'major') return `${maj + 1}.0.0`;
+  if (kind === 'minor') return `${maj}.${min + 1}.0`;
+  return `${maj}.${min}.${patch + 1}`;
+}
+
 console.log('==> 检查工作区');
 const dirty = git(['status', '--porcelain']);
 if (!dirty) {
@@ -60,31 +66,14 @@ if (!dirty) {
   if (lines.length > 12) console.log(`      … 还有 ${lines.length - 12} 个`);
 }
 
-let version = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const oldVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+let version = NO_BUMP ? oldVersion : bumpVersion(oldVersion, BUMP);
+const tagName = `v${version}`;
 
+// tag 查重：版本号已发布过则中止，避免重复打 tag（此时还没写版本号 / CHANGELOG）
 if (!NO_BUMP && !DRY) {
-  const [maj, min, patch] = version.split('.').map(Number);
-  if (BUMP === 'major') version = `${maj + 1}.0.0`;
-  else if (BUMP === 'minor') version = `${maj}.${min + 1}.0`;
-  else version = `${maj}.${min}.${patch + 1}`;
-  console.log(`==> 升版本 ${version}`);
-
-  for (const p of ['package.json', 'client/package.json', 'server/package.json']) {
-    const full = path.join(ROOT, p);
-    const txt = fs.readFileSync(full, 'utf8');
-    fs.writeFileSync(full, txt.replace(/"version": "[^"]+"/, `"version": "${version}"`));
-  }
-
-  const cl = path.join(ROOT, 'CHANGELOG.md');
-  const text = fs.readFileSync(cl, 'utf8');
-  const entry = `## v${version} — ${today()}\n\n### 调整\n\n- ${NOTES}\n`;
-  fs.writeFileSync(cl, text.replace(/^(# 变更记录\n\n)/, `$1${entry}\n`));
-}
-if (!NO_BUMP && DRY) {
-  const [maj, min, patch] = version.split('.').map(Number);
-  const next = BUMP === 'major' ? `${maj + 1}.0.0` : BUMP === 'minor' ? `${maj}.${min + 1}.0` : `${maj}.${min}.${patch + 1}`;
-  console.log(`==> [dry-run] 将升版本到 ${next}`);
-  version = next;
+  const exists = spawnSync('git', ['rev-parse', '-q', '--verify', `refs/tags/${tagName}`], { cwd: ROOT });
+  if (exists.status === 0) die(`tag ${tagName} 已存在，请勿重复发版；需要变更请用更高版本位`);
 }
 
 console.log('==> 构建前端');
@@ -95,10 +84,31 @@ if (DRY) {
   const r = fs.existsSync(npmCli)
     ? spawnSync(process.execPath, [npmCli, 'run', 'build'], { cwd: ROOT, stdio: 'inherit' })
     : spawnSync('npm.cmd', ['run', 'build'], { cwd: ROOT, stdio: 'inherit', shell: true });
-  if (r.status !== 0) die('构建失败，版本已升但未提交，可手动回退');
+  // 构建失败直接中止：版本号与 CHANGELOG 尚未落盘，工作区保持干净，不留半脏状态
+  if (r.status !== 0) die('构建失败，已中止；未写版本号与 CHANGELOG，工作区保持干净');
 }
 
-const tagName = `v${version}`;
+// 构建通过后才升版本号、写 CHANGELOG
+if (!NO_BUMP && !DRY) {
+  console.log(`==> 升版本 ${version}（${BUMP}）`);
+  for (const p of ['package.json', 'client/package.json', 'server/package.json']) {
+    const full = path.join(ROOT, p);
+    if (!fs.existsSync(full)) continue;
+    const txt = fs.readFileSync(full, 'utf8');
+    fs.writeFileSync(full, txt.replace(/"version": "[^"]+"/, `"version": "${version}"`));
+  }
+
+  const cl = path.join(ROOT, 'CHANGELOG.md');
+  if (fs.existsSync(cl)) {
+    const text = fs.readFileSync(cl, 'utf8');
+    const entry = `## v${version} — ${today()}\n\n### 调整\n\n- ${NOTES}\n`;
+    fs.writeFileSync(cl, text.replace(/^(# 变更记录\n\n)/, `$1${entry}\n`));
+  }
+}
+if (!NO_BUMP && DRY) {
+  console.log(`==> [dry-run] 将升版本到 ${version}（${BUMP}）`);
+}
+
 if (!NO_BUMP || dirty) {
   console.log('==> 提交并推送 GitHub');
   if (DRY) {
@@ -122,7 +132,7 @@ if (NO_SHIP) {
 }
 
 console.log('==> 同步服务器');
-const syncArgs = [path.join(ROOT, 'deploy', 'sync.mjs')];
+const syncArgs = [path.join(ROOT, 'deploy', 'ship.mjs')];
 if (WITH_SERVER) syncArgs.push('--server', '--restart');
 if (DRY) syncArgs.push('--dry-run');
 const s = spawnSync(process.execPath, syncArgs, { cwd: ROOT, stdio: 'inherit' });

@@ -22,7 +22,7 @@
 | 网站分类 | **已锁死**：按平台自动归类，不提供单站改分类、也不提供「设置 → 网站分组」全局调整入口；历史数据里的 `catMap` / `catLocked` 仍由 `finalCat()` 尊重，保证既有分类不跳变 |
 | 删除网站 | **只有开启「编辑」后才能删除**：网站页卡片与网站详情用 `ui.siteEdit`（离开该页自动退出）；身份详情的网站列表用 `ui.idEdit`（每次打开重置），删除均先弹确认、可撤销 |
 | 左下角 | 服务状态牌已移除：部署到服务器后，前端不再探测 / 展示本地开发服务状态；后端 `/api/status` 仅供上线健康检查 |
-| 部署 | `deploy/sync.mjs` 同步到 `192.168.0.3`，systemd 服务 `account-atlas-manager.service`，端口 3103，健康检查 `GET /api/status` |
+| 部署 | `deploy/ship.mjs` 同步到 `192.168.0.3`，systemd 服务 `account-atlas-manager.service`，端口 3103，健康检查 `GET /api/status` |
 
 > 下文第 2–16 节记录的是 v1.0 重构当时的方案（旧 `vue-app/`、8765 端口、Vite 插件承载 API、C 盘迁移等），作为历史记录保留；凡涉及运行方式、目录结构、API 承载进程的描述，均以本章为准。
 
@@ -129,7 +129,7 @@ account-atlas-manager/
 │   ├── src/index.js            # 静态托管 + /api/status + /api/data
 │   └── data/                   # atlas-data.json（不入库、部署不覆盖）
 ├── package.json                # 聚合脚本：dev / build / start / ship / ship:server / release
-├── deploy/                     # publish.mjs / sync.mjs / sync.config.example.json；sync.config.json 不入库
+├── deploy/                     # release.mjs / ship.mjs；host.json 含服务器地址，不入库
 └── 账号星图-Vue3产品技术方案.md  # 本文档
 ```
 

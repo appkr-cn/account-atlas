@@ -28,10 +28,9 @@ account-atlas-manager/
 │   ├── package.json
 │   └── src/index.js         # 静态托管 + /api/status + /api/data
 ├── package.json             # 聚合脚本（dev / build / start / ship / ship:server / release）
-└── deploy/                  # 发布脚本与同步配置（sync.config.json 不入库）
-    ├── publish.mjs           # 发版主流程
-    ├── sync.mjs              # 产物同步服务器
-    └── sync.config.example.json
+└── deploy/                  # 发布脚本；host.json 含服务器地址，不入库
+    ├── release.mjs           # 发版主流程
+    └── ship.mjs              # 产物同步服务器
 ```
 
 ## 本地开发

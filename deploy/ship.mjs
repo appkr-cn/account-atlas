@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // 本机构建后一键同步到服务器：前端 dist 原子替换，可选同步后端并重启
-//   node deploy/sync.mjs                       只同步前端产物（秒级，不重启）
-//   node deploy/sync.mjs --server --restart    连后端一起同步并重启服务
-//   node deploy/sync.mjs --dry-run             只打印将执行的命令，不连服务器
+//   node deploy/ship.mjs                       只同步前端产物（秒级，不重启）
+//   node deploy/ship.mjs --server --restart    连后端一起同步并重启服务
+//   node deploy/ship.mjs --dry-run             只打印将执行的命令，不连服务器
 // 依赖：本机 tar（Windows 10+ 自带）、ssh / scp（Windows 自带 OpenSSH 客户端）
 
 import fs from 'node:fs';
@@ -11,20 +11,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
-const CFG_PATH = path.join(ROOT, 'deploy', 'sync.config.json');
-
-const EXAMPLE = {
-  host: '192.168.0.10',
-  user: 'me',
-  sshPort: 22,
-  appDir: '/opt/apps/account-atlas-manager',
-  service: 'account-atlas-manager',
-  appPort: 3103,
-  healthPath: '/api/status',
-  distDir: 'client/dist',
-  remoteDist: 'client/dist',
-  serverDir: 'server',
-};
+const CFG_PATH = path.join(ROOT, 'deploy', 'host.json');
 
 const flags = new Set(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2)));
 const DRY = flags.has('dry-run');
@@ -49,13 +36,12 @@ function run(bin, args, opts = {}) {
 }
 
 if (!fs.existsSync(CFG_PATH)) {
-  fs.writeFileSync(CFG_PATH, JSON.stringify(EXAMPLE, null, 2) + '\n');
-  die(`还没有配置。已生成模板：${CFG_PATH}\n   填好 host / user / appDir 后再跑一次（首次连服务器建议先配好 SSH 免密：ssh-copy-id）`);
+  die(`还没有配置。复制 _shipkit/deploy/host.example.json 为 deploy/host.json，填好 host / user / appDir 后再跑一次`);
 }
 
 const cfg = JSON.parse(fs.readFileSync(CFG_PATH, 'utf8'));
 for (const k of ['host', 'user', 'appDir']) {
-  if (!cfg[k]) die(`deploy/sync.config.json 缺少 ${k}`);
+  if (!cfg[k]) die(`deploy/host.json 缺少 ${k}`);
 }
 
 const NAME = cfg.name || path.basename(cfg.appDir);
@@ -146,7 +132,7 @@ printf '%s\n' '${versionLine}' > ${APP_DIR}/VERSION
 echo "--- 线上版本：$(cat ${APP_DIR}/VERSION)"
 echo "--- dist 文件数：$(find ${REMOTE_DIST} -type f | wc -l)"
 if [ ! -d ${SERVER_DIR}/node_modules ]; then
-  echo "!! ${SERVER_DIR}/node_modules 缺失，服务起不来；跑一次：node deploy/sync.mjs --server"
+  echo "!! ${SERVER_DIR}/node_modules 缺失，服务起不来；跑一次：node deploy/ship.mjs --server"
 fi
 `;
 
