@@ -155,7 +155,8 @@ if (!NO_BUMP || dirty) {
   if (DRY) {
     console.log(`    [dry-run] git add -A && git commit -m "release: ${tagName}" && git tag -a ${tagName} && git push origin HEAD --follow-tags`);
   } else {
-    if (dirty) {
+    // 升版本后版本号 / CHANGELOG 已落盘，必须纳入提交；仅 --no-bump 且工作区干净时才跳过
+    if (dirty || !NO_BUMP) {
       git(['add', '-A']);
       git(['commit', '-m', `release: ${tagName}`, '-m', NOTES]);
     }
