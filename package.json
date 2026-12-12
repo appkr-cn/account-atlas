@@ -1,6 +1,6 @@
 {
   "name": "account-atlas-manager",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n server,client -c cyan,green \"npm:dev --prefix server\" \"npm:dev --prefix client\"",

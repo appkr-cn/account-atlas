@@ -61,8 +61,8 @@ docs: 补充提交与发布规范
 
 ## 6. 发版流程
 
-- **两类操作不混用**：`push` 归档确定版本（走下面固定顺序）；`ship` 只同步产物，不升版本、不打标签、不动 Git。两者都须用户明确确认后执行，不手工 `git commit` / `git push`；`push` 不是默认收尾，日常自测通过后默认 `ship` 推产物。
-- `push` 等价手工步骤，顺序固定：
+- **两类操作不混用**：发版（`npm run push`）归档确定版本（走下面固定顺序）；`ship` 只同步产物，不升版本、不打标签、不动 Git。两者都须用户明确确认后执行，不手工 `git commit` / `git push`；发版不是默认收尾，日常自测通过后默认 `ship` 推产物。
+- 发版等价手工步骤，顺序固定：
   1. 升版本（默认 PATCH；`--minor` / `--major` 改升位），根 / client / server 三处 `package.json` 同步
   2. 在 `CHANGELOG.md` 顶部插入 `## vX.Y.Z — 日期`
   3. `npm run build`
