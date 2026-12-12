@@ -34,7 +34,7 @@ docs: 补充提交与发布规范
 ## 3. 标签（tag）
 
 - 格式：`vX.Y.Z`（语义化版本），打 **annotated tag**：`git tag -a vX.Y.Z -m "..."`。
-- 标签由 `npm run release` 自动创建；不手动打轻量 tag。
+- 标签由 `npm run release` 自动创建；`npm run push` 复用当前版本号 tag（已存在则跳过打标签）；不手动打轻量 tag。
 - 版本位：
 
 | 改动 | 升位 |
@@ -61,7 +61,7 @@ docs: 补充提交与发布规范
 
 ## 6. 发版流程
 
-- **两类操作不混用**：发版（`npm run release`）归档确定版本（走下面固定顺序）；`ship` 只同步产物，不升版本、不打标签、不动 Git。两者都须用户明确确认后执行，不手工 `git commit` / `git push`；发版不是默认收尾，日常自测通过后默认 `ship` 推产物。
+- **三类操作不混用**：发版（`npm run release`）归档确定版本（走下面固定顺序）；`npm run push` 不升版本、不写 CHANGELOG，只把改动提交、打当前版本号 tag 推库并同步服务器；`ship` 只同步产物，不升版本、不打标签、不动 Git。三者都须用户明确确认后执行，不手工 `git commit` / `git push`；发版不是默认收尾，日常自测通过后默认 `ship` 推产物。
 - 发版等价手工步骤，顺序固定：
   1. 升版本（默认 PATCH；`--minor` / `--major` 改升位），根 / client / server 三处 `package.json` 同步
   2. 在 `CHANGELOG.md` 顶部插入 `## vX.Y.Z — 日期`
@@ -71,7 +71,8 @@ docs: 补充提交与发布规范
   6. `git push origin HEAD --follow-tags`
   7. 打包 `client/dist` → scp 到服务器 → 原子替换 → 写 `VERSION` → 健康检查探活 15 秒
 - 只推产物：`npm run ship`；连后端并重启：`npm run ship:server`。
-- 脚本选项：`--server`（连后端）、`--no-ship`（只推 GitHub）、`--no-bump`（不升版本）、`--minor` / `--major`、`--dry-run`、`--message` / `--notes`。
+- 快照交付：`npm run push`；流程为 `npm run build` → `git add -A` → `git commit -m "chore: <要点>"` → 复用当前版本号 tag（已存在跳过）→ `git push origin HEAD --follow-tags` → 调 `ship` 同步服务器。
+- 脚本选项：`release` 支持 `--server`、`--no-ship`、`--no-bump`（不升版本）、`--minor` / `--major`、`--dry-run`、`--message` / `--notes`；`push` 支持 `--server`、`--no-ship`、`--dry-run`、`--message` / `--notes`。
 
 ## 7. 哪些不入库
 

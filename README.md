@@ -27,9 +27,10 @@ account-atlas-manager/
 ├── server/                  # Express 后端
 │   ├── package.json
 │   └── src/index.js         # 静态托管 + /api/status + /api/data
-├── package.json             # 聚合脚本（dev / build / start / ship / ship:server / release）
+├── package.json             # 聚合脚本（dev / build / start / ship / push / release）
 └── deploy/                  # 发布脚本；host.json 含服务器地址，不入库
-    ├── release.mjs           # 发版主流程
+    ├── release.mjs           # 发版主流程（升版本 + CHANGELOG）
+    ├── push.mjs             # 快照交付（commit/tag/推库 + 同步，不升版本）
     └── ship.mjs              # 产物同步服务器
 ```
 
@@ -51,8 +52,9 @@ npm run start        # 直接跑后端（托管 client/dist）
 - 目标：局域网服务器 `192.168.0.3`，目录 `/opt/apps/account-atlas-manager`，systemd 服务 `account-atlas-manager.service`，对外端口 **3103**。
 - 健康检查：`GET /api/status`。
 - 同步命令：
-  - `npm run ship`：只推前端构建产物
+  - `npm run ship`：只推前端构建产物（不动 Git）
   - `npm run ship:server`：前端 + 后端，重启服务
+  - `npm run push`：commit/tag → 推 GitHub → 同步（不升版本、不写 CHANGELOG）
   - `npm run release`：升版本 → 构建 → commit/tag → push → 同步
 
 ## API 契约

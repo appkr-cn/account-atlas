@@ -1,5 +1,11 @@
 # 变更记录
 
+## v1.0.6 — 2026-12-12
+
+### 调整
+
+- 新增 push 快照交付命令：不升版本、不写 CHANGELOG，构建后提交并复用当前版本号 tag 推库，再调 ship 同步服务器；AGENTS / GIT-RULES / README / 技术方案对齐 release / push / ship 三类分工
+
 ## v1.0.5 — 2026-12-12
 
 ### 调整
