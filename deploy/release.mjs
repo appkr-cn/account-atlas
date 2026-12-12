@@ -14,6 +14,39 @@ import { spawnSync } from 'node:child_process';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
+const CATS = ['新增', '调整', '修复', '移除'];
+
+// 把「未发布」段累积的条目冻结进新版本节，并入本次 --notes 后清空暂存段
+function freezeChangelog(version, note) {
+  const cl = path.join(ROOT, 'CHANGELOG.md');
+  if (!fs.existsSync(cl)) return;
+  let lines = fs.readFileSync(cl, 'utf8').split('\n');
+  const collected = Object.fromEntries(CATS.map((c) => [c, []]));
+  const urIdx = lines.findIndex((l) => l.trim() === '## 未发布');
+  if (urIdx >= 0) {
+    const nextIdx = lines.findIndex((l, i) => i > urIdx && /^## /.test(l));
+    const end = nextIdx < 0 ? lines.length : nextIdx;
+    let cur = '';
+    for (let i = urIdx + 1; i < end; i++) {
+      const head = lines[i].trim().match(/^### (.+)$/);
+      if (head) {
+        cur = CATS.includes(head[1]) ? head[1] : '';
+        continue;
+      }
+      const item = lines[i].trim().match(/^- (.+)$/);
+      if (item && cur) collected[cur].push(item[1]);
+    }
+    lines.splice(urIdx, end - urIdx);
+  }
+  if (note && !collected['调整'].includes(note)) collected['调整'].push(note);
+
+  const sections = CATS.filter((c) => collected[c].length)
+    .map((c) => `### ${c}\n\n${collected[c].map((x) => `- ${x}`).join('\n')}`)
+    .join('\n\n');
+  const entry = `## v${version} — ${today()}\n\n${sections}\n`;
+  const text = lines.join('\n');
+  fs.writeFileSync(cl, text.replace(/^(# 变更记录\n\n)/, `$1${entry}\n`));
+}
 
 function flag(name) {
   return args.includes(`--${name}`);
@@ -111,12 +144,7 @@ if (!NO_BUMP && !DRY) {
     fs.writeFileSync(full, txt.replace(/"version": "[^"]+"/, `"version": "${version}"`));
   }
 
-  const cl = path.join(ROOT, 'CHANGELOG.md');
-  if (fs.existsSync(cl)) {
-    const text = fs.readFileSync(cl, 'utf8');
-    const entry = `## v${version} — ${today()}\n\n### 调整\n\n- ${NOTES}\n`;
-    fs.writeFileSync(cl, text.replace(/^(# 变更记录\n\n)/, `$1${entry}\n`));
-  }
+  freezeChangelog(version, NOTES);
 }
 if (!NO_BUMP && DRY) {
   console.log(`==> [dry-run] 将升版本到 ${version}（${BUMP}）`);
