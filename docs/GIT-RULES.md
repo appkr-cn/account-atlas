@@ -43,6 +43,9 @@ docs: 补充提交与发布规范
 | 新功能、界面重构、默认行为变化 | MINOR |
 | 修缺陷、样式文案、内部重构 | PATCH |
 
+- **自动判定**：`release` 不传版本位参数时，按信号自动归位，优先级 提交前缀 > CHANGELOG 分类 > 改动路径：`feat:` / 未发布段「新增」「移除」→ MINOR；`fix:` / `refactor:` / `style:` / `chore:` / `docs:` / `test:` / 「修复」「调整」→ PATCH。
+- **MAJOR 不自动授予**：命中 `BREAKING CHANGE` 或前缀 `!` 等破坏性信号时脚本中止，需人工确认后显式 `--major`。
+- 显式覆盖：`--bump patch|minor|major` 最高优先，其次 `--major` / `--minor`；`--no-auto` 关闭自动判定、默认 PATCH。
 - 标签只打在已发布、可回滚的提交上。
 
 ## 4. CHANGELOG 写法
@@ -73,7 +76,7 @@ docs: 补充提交与发布规范
   7. 打包 `client/dist` → scp 到服务器 → 原子替换 → 写 `VERSION` → 健康检查探活 15 秒
 - 只推产物：`npm run ship`；连后端并重启：`npm run ship:server`。
 - 快照交付：`npm run push`；流程为 `npm run build` → `git add -A` → `git commit -m "chore: <要点>"` → 复用当前版本号 tag（已存在跳过）→ `git push origin HEAD --follow-tags` → 调 `ship` 同步服务器。
-- 脚本选项：`release` 支持 `--server`、`--no-ship`、`--no-bump`（不升版本）、`--minor` / `--major`、`--dry-run`、`--message` / `--notes`；`push` 支持 `--server`、`--no-ship`、`--dry-run`、`--message` / `--notes`。
+- 脚本选项：`release` 支持 `--bump patch|minor|major`、`--major` / `--minor`、`--no-auto`（关闭自动判定）、`--server`、`--no-ship`、`--no-bump`（不升版本）、`--dry-run`、`--message` / `--notes`；`push` 支持 `--server`、`--no-ship`、`--dry-run`、`--message` / `--notes`。
 
 ## 7. 哪些不入库
 

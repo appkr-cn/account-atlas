@@ -111,7 +111,7 @@ npm run release    # 发版：构建通过 → 升版本 → commit + tag → pu
 | 修缺陷、样式文案、内部重构 | PATCH |
 
 - **三类操作不混用**：
-  - `npm run release`（归档确定版本）：回归 + 过门禁 → 定版本位 → 构建通过 → 升版本 → 冻结 CHANGELOG → `release: vX.Y.Z` 提交 + 注解标签 `vX.Y.Z` → `push --follow-tags` → 同步服务器；不再手工 `git commit` / `git push`。
+  - `npm run release`（归档确定版本）：回归 + 过门禁 → 定版本位（默认自动判定 patch/minor，破坏性变更需显式 `--major`）→ 构建通过 → 升版本 → 冻结 CHANGELOG → `release: vX.Y.Z` 提交 + 注解标签 `vX.Y.Z` → `push --follow-tags` → 同步服务器；不再手工 `git commit` / `git push`。
   - `npm run push`（快照交付）：不升版本、不开版本节；构建通过 → 要点记入 CHANGELOG 未发布段 → `chore:` 提交 + 当前版本号 tag（已存在则跳过打标签）→ `push --follow-tags` → 调 `ship` 同步服务器；用于需要把改动落到 GitHub 但不归档版本的日常交付，替代手工 `git commit` / `git push`。
   - `npm run ship`（只推产物）：只把本机构建产物同步到服务器，不升版本、不打标签、不动 Git；连后端并重启用 `npm run ship:server`。
 - **触发权限**：发版命令（`npm run release`）、快照命令（`npm run push`）与推产物命令（`npm run ship`）都必须由用户明确确认后执行，助手不自动跑；自测通过、改动先留在工作区，不擅自升版本、提交、打 tag、推送或部署。只有用户明确说「发版 / 发布」才执行发版。
