@@ -37,8 +37,12 @@ const CL = path.join(ROOT, 'CHANGELOG.md');
 function appendUnreleased(cat, note) {
   if (!fs.existsSync(CL)) return false;
   const lines = fs.readFileSync(CL, 'utf8').split('\n');
-  const urIdx = lines.findIndex((l) => l.trim() === '## 未发布');
-  if (urIdx < 0) return false;
+  let urIdx = lines.findIndex((l) => l.trim() === '## 未发布');
+  if (urIdx < 0) {
+    const head = lines.findIndex((l) => l.startsWith('# 变更记录'));
+    lines.splice(head + 1, 0, '', '## 未发布');
+    urIdx = head + 2;
+  }
   const nextIdx = lines.findIndex((l, i) => i > urIdx && /^## /.test(l));
   const end = nextIdx < 0 ? lines.length : nextIdx;
 
