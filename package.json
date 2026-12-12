@@ -1,6 +1,6 @@
 {
   "name": "account-atlas-manager",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "private": true,
   "scripts": {
     "dev": "concurrently -k -n server,client -c cyan,green \"npm:dev --prefix server\" \"npm:dev --prefix client\"",
@@ -9,7 +9,7 @@
     "start": "node server/src/index.js",
     "ship": "npm run build && node deploy/ship.mjs",
     "ship:server": "npm run build && node deploy/ship.mjs --server --restart",
-    "release": "node deploy/release.mjs"
+    "push": "node deploy/push.mjs"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"

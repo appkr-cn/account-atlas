@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // 一条命令发布：门禁 → tag 查重 → 构建 → 升版本 → 提交并推 GitHub → 产物同步服务器
-//   npm run release                          默认：patch 升版本，推 GitHub，同步前端到服务器
-//   npm run release -- --major / --minor     升 major / minor 版本位
-//   npm run release -- --server               连后端一起同步并重启服务
-//   npm run release -- --no-ship              只推 GitHub，不动服务器
-//   npm run release -- --no-bump              不升版本（只提交推送）
-//   npm run release -- --dry-run              只打印将执行的动作
-//   npm run release -- --message "要点"       写进提交信息与 CHANGELOG 备注
+//   npm run push                              默认：patch 升版本，推 GitHub，同步前端到服务器
+//   npm run push -- --major / --minor        升 major / minor 版本位
+//   npm run push -- --server                  连后端一起同步并重启服务
+//   npm run push -- --no-ship                 只推 GitHub，不动服务器
+//   npm run push -- --no-bump                 不升版本（只提交推送）
+//   npm run push -- --dry-run                 只打印将执行的动作
+//   npm run push -- --message "要点"         写进提交信息与 CHANGELOG 备注
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -76,6 +76,19 @@ if (!NO_BUMP && !DRY) {
   if (exists.status === 0) die(`tag ${tagName} 已存在，请勿重复发版；需要变更请用更高版本位`);
 }
 
+// 同日发版门禁：今天已打过 tag 时，日常小改走 npm run ship（只推产物、不打 tag）
+// 目的：避免一天堆多个 patch tag，让 tag 回归“里程碑”语义；确需当天二次发版加 --force
+if (!NO_BUMP && !DRY && !flag('force')) {
+  const last = spawnSync('git', ['describe', '--tags', '--abbrev=0'], { cwd: ROOT, encoding: 'utf8' });
+  if (last.status === 0 && last.stdout.trim()) {
+    const lastTag = last.stdout.trim();
+    const when = spawnSync('git', ['log', '-1', '--format=%cs', lastTag], { cwd: ROOT, encoding: 'utf8' });
+    if (when.status === 0 && when.stdout.trim() === today()) {
+      die(`今天已发过 ${lastTag}；日常小改请用 npm run ship（只推产物、不打 tag），确需当天再发版加 --force`);
+    }
+  }
+}
+
 console.log('==> 构建前端');
 if (DRY) {
   console.log('    [dry-run] npm run build');
@@ -112,11 +125,11 @@ if (!NO_BUMP && DRY) {
 if (!NO_BUMP || dirty) {
   console.log('==> 提交并推送 GitHub');
   if (DRY) {
-    console.log(`    [dry-run] git add -A && git commit -m "release: ${tagName}" && git tag -a ${tagName} && git push origin HEAD --follow-tags`);
+    console.log(`    [dry-run] git add -A && git commit -m "push: ${tagName}" && git tag -a ${tagName} && git push origin HEAD --follow-tags`);
   } else {
     if (dirty) {
       git(['add', '-A']);
-      git(['commit', '-m', `release: ${tagName}`, '-m', NOTES]);
+      git(['commit', '-m', `push: ${tagName}`, '-m', NOTES]);
     }
     git(['tag', '-a', tagName, '-m', `${tagName} ${MESSAGE}`]);
     git(['push', 'origin', 'HEAD', '--follow-tags']);
