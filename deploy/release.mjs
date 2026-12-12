@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // 一条命令发布：门禁 → tag 查重 → 构建 → 升版本 → 提交并推 GitHub → 产物同步服务器
-//   npm run push                              默认：patch 升版本，推 GitHub，同步前端到服务器
-//   npm run push -- --major / --minor        升 major / minor 版本位
-//   npm run push -- --server                  连后端一起同步并重启服务
-//   npm run push -- --no-ship                 只推 GitHub，不动服务器
-//   npm run push -- --no-bump                 不升版本（只提交推送）
-//   npm run push -- --dry-run                 只打印将执行的动作
-//   npm run push -- --message "要点"         写进提交信息与 CHANGELOG 备注
+//   npm run release                          默认：patch 升版本，推 GitHub，同步前端到服务器
+//   npm run release -- --major / --minor     升 major / minor 版本位
+//   npm run release -- --server               连后端一起同步并重启服务
+//   npm run release -- --no-ship              只推 GitHub，不动服务器
+//   npm run release -- --no-bump              不升版本（只提交推送）
+//   npm run release -- --dry-run              只打印将执行的动作
+//   npm run release -- --message "要点"       写进提交信息与 CHANGELOG 备注
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -125,11 +125,11 @@ if (!NO_BUMP && DRY) {
 if (!NO_BUMP || dirty) {
   console.log('==> 提交并推送 GitHub');
   if (DRY) {
-    console.log(`    [dry-run] git add -A && git commit -m "push: ${tagName}" && git tag -a ${tagName} && git push origin HEAD --follow-tags`);
+    console.log(`    [dry-run] git add -A && git commit -m "release: ${tagName}" && git tag -a ${tagName} && git push origin HEAD --follow-tags`);
   } else {
     if (dirty) {
       git(['add', '-A']);
-      git(['commit', '-m', `push: ${tagName}`, '-m', NOTES]);
+      git(['commit', '-m', `release: ${tagName}`, '-m', NOTES]);
     }
     git(['tag', '-a', tagName, '-m', `${tagName} ${MESSAGE}`]);
     git(['push', 'origin', 'HEAD', '--follow-tags']);

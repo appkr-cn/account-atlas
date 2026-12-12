@@ -128,8 +128,8 @@ account-atlas-manager/
 │   ├── package.json            # express / cors
 │   ├── src/index.js            # 静态托管 + /api/status + /api/data
 │   └── data/                   # atlas-data.json（不入库、部署不覆盖）
-├── package.json                # 聚合脚本：dev / build / start / ship / ship:server / push
-├── deploy/                     # push.mjs / ship.mjs；host.json 含服务器地址，不入库
+├── package.json                # 聚合脚本：dev / build / start / ship / ship:server / release
+├── deploy/                     # release.mjs / ship.mjs；host.json 含服务器地址，不入库
 └── 账号星图-Vue3产品技术方案.md  # 本文档
 ```
 
@@ -238,7 +238,7 @@ npm run start        # node server/src/index.js，托管 client/dist
 - `client/vite.config.js` 关键项：`base: './'`、`build.outDir: 'dist'`、`server.proxy` 把 `/api` 代理到后端，前端端口 5103、`host: '0.0.0.0'`。
 - 后端 `server/src/index.js`：静态托管 `client/dist`，SPA catch-all 回退 `index.html`；端口读 `process.env.PORT || 3103`。
 - PWA：`client/public/` 内放 manifest / 图标 / `sw.js`；`sw.js` 网络优先、仅缓存图标，避免缓存带 hash 的构建产物。
-- 部署：`npm run ship`（前端）/ `npm run ship:server`（前端+后端重启）/ `npm run push`（升版本→构建→commit/tag→push→同步），产物同步到 `192.168.0.3:3103`。
+- 部署：`npm run ship`（前端）/ `npm run ship:server`（前端+后端重启）/ `npm run release`（升版本→构建→commit/tag→push→同步），产物同步到 `192.168.0.3:3103`。
 
 ## 13. 测试计划
 

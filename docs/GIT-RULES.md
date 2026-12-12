@@ -34,7 +34,7 @@ docs: 补充提交与发布规范
 ## 3. 标签（tag）
 
 - 格式：`vX.Y.Z`（语义化版本），打 **annotated tag**：`git tag -a vX.Y.Z -m "..."`。
-- 标签由 `npm run push` 自动创建；不手动打轻量 tag。
+- 标签由 `npm run release` 自动创建；不手动打轻量 tag。
 - 版本位：
 
 | 改动 | 升位 |
@@ -50,23 +50,23 @@ docs: 补充提交与发布规范
 - 文件：根目录 `CHANGELOG.md`，遵循 Keep a Changelog 风格。
 - 版本节格式：`## vX.Y.Z — YYYY-MM-DD`（全角破折号前后各一个空格），最新版本在最顶部。
 - 分类：`新增` / `调整` / `修复` / `移除`，按需出现，不写空段。
-- 发布脚本 `deploy/push.mjs` 在 `# 变更记录` 标题下插入新版本节；条目要点通过 `--message` / `--notes` 传入，默认归入「调整」。
+- 发布脚本 `deploy/release.mjs` 在 `# 变更记录` 标题下插入新版本节；条目要点通过 `--message` / `--notes` 传入，默认归入「调整」。
 - 纯文档、测试、依赖升级不单独占版本号，记录进随附版本条目。
 - 条目正文不写提交短 hash。
 
 ## 5. 版本号一致性
 
-- 唯一来源：根 `package.json`；`client/package.json`、`server/package.json` 三处同步，由 `deploy/push.mjs` 写回。
+- 唯一来源：根 `package.json`；`client/package.json`、`server/package.json` 三处同步，由 `deploy/release.mjs` 写回。
 - 发版后用 `grep -rn "<旧版本>"` 确认没有残留。
 
 ## 6. 发版流程
 
-- **两类操作不混用**：发版（`npm run push`）归档确定版本（走下面固定顺序）；`ship` 只同步产物，不升版本、不打标签、不动 Git。两者都须用户明确确认后执行，不手工 `git commit` / `git push`；发版不是默认收尾，日常自测通过后默认 `ship` 推产物。
+- **两类操作不混用**：发版（`npm run release`）归档确定版本（走下面固定顺序）；`ship` 只同步产物，不升版本、不打标签、不动 Git。两者都须用户明确确认后执行，不手工 `git commit` / `git push`；发版不是默认收尾，日常自测通过后默认 `ship` 推产物。
 - 发版等价手工步骤，顺序固定：
   1. 升版本（默认 PATCH；`--minor` / `--major` 改升位），根 / client / server 三处 `package.json` 同步
   2. 在 `CHANGELOG.md` 顶部插入 `## vX.Y.Z — 日期`
   3. `npm run build`
-  4. `git add -A` → `git commit -m "push: vX.Y.Z"`
+  4. `git add -A` → `git commit -m "release: vX.Y.Z"`
   5. `git tag -a vX.Y.Z -m "<要点>"`
   6. `git push origin HEAD --follow-tags`
   7. 打包 `client/dist` → scp 到服务器 → 原子替换 → 写 `VERSION` → 健康检查探活 15 秒

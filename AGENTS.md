@@ -65,7 +65,7 @@ npm run dev        # 本地开发：前端 5103、后端 3103（/api 代理到�
 npm run build      # 构建前端到 client/dist
 npm start          # 生产启动（后端托管 client/dist）
 npm run ship       # 构建 + 推前端产物到服务器（不升版本、不打标签）
-npm run push       # 发版：构建通过 → 升版本 → commit + tag → push --follow-tags → 同步服务器
+npm run release    # 发版：构建通过 → 升版本 → commit + tag → push --follow-tags → 同步服务器
 ```
 
 规则：
@@ -110,9 +110,9 @@ npm run push       # 发版：构建通过 → 升版本 → commit + tag → pu
 | 修缺陷、样式文案、内部重构 | PATCH |
 
 - **两类操作不混用**：
-  - `npm run push`（归档确定版本）：回归 + 过门禁 → 定版本位 → 构建通过 → 升版本 → 冻结 CHANGELOG → `push: vX.Y.Z` 提交 + 注解标签 `vX.Y.Z` → `push --follow-tags` → 同步服务器；不再手工 `git commit` / `git push`。
+  - `npm run release`（归档确定版本）：回归 + 过门禁 → 定版本位 → 构建通过 → 升版本 → 冻结 CHANGELOG → `release: vX.Y.Z` 提交 + 注解标签 `vX.Y.Z` → `push --follow-tags` → 同步服务器；不再手工 `git commit` / `git push`。
   - `npm run ship`（只推产物）：只把本机构建产物同步到服务器，不升版本、不打标签、不动 Git；连后端并重启用 `npm run ship:server`。
-- **触发权限**：发版命令（`npm run push`）与推产物命令（`npm run ship`）都必须由用户明确确认后执行，助手不自动跑；自测通过、改动先留在工作区，不擅自升版本、提交、打 tag、推送或部署。只有用户明确说「发版 / 发布」才执行发版。
+- **触发权限**：发版命令（`npm run release`）与推产物命令（`npm run ship`）都必须由用户明确确认后执行，助手不自动跑；自测通过、改动先留在工作区，不擅自升版本、提交、打 tag、推送或部署。只有用户明确说「发版 / 发布」才执行发版。
 - **默认节奏**：发版不是默认收尾；改完代码、两端构建与接口自测通过后，默认 `ship` 推产物。发版仅在需要归档一个确定版本时手动执行。
 - **版本号占用**：纯文档、测试、依赖升级不单独占版本号，随下一次发版一起发。
 - **CHANGELOG**：平时在本地 `[未发布]` 段人工记录要点；手动发版时脚本按项目规范把记录冻结 / 插入为新版本节；未预填时说明经 `--message` / `--notes` 传入。分类与写法见 `docs/GIT-RULES.md`。
