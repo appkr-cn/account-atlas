@@ -19,7 +19,13 @@ const summary = computed(() => {
 
 function openIdentity(id) { store.openSheet('identity', { id }); }
 function openAccount(id) { store.openSheet('account', { id }); }
-function addAccount() { store.openSheet('accountForm', { presetId: store.current?.id || '' }); }
+// 右侧「添加」：给当前选中的身份卡批量绑定应用；没有当前身份时先引导添加身份
+function addAccount() {
+  const cur = store.current;
+  if (cur) { store.openSheet('pickApps', { presetId: cur.id }); return; }
+  store.showToast('先添加一个身份');
+  store.openSheet('identityForm', {});
+}
 </script>
 
 <template>
@@ -42,8 +48,7 @@ function addAccount() { store.openSheet('accountForm', { presetId: store.current
       </div>
       <div class="panel"><div class="grid" id="grid">
         <AppTile v-for="a in store.sortedAccounts" :key="a.id" :account="a" @open="openAccount" />
-        <button class="app add" @click="addAccount"><span class="icon" v-html="ICON.plus"></span><span>添加</span></button>
-        <div v-if="!store.sortedAccounts.length" class="grid-empty">还没有网站，点「添加」开始。</div>
+        <div v-if="!store.sortedAccounts.length" class="grid-empty">还没有网站，点右上角「添加」开始。</div>
       </div></div>
     </div>
   </section>

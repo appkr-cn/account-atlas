@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue';
 import { useAtlas } from './stores/atlas.js';
 import { runAction } from './core/actions.js';
 import { display, esc } from './core/utils.js';
@@ -45,9 +45,25 @@ function add() {
 function openSpot() { showSpot.value = true; q.value = ''; }
 function openResult(r) { showSpot.value = false; store.openSheet(r.kind, { id: r.id }); }
 
+// 点菜单与顶部按钮区之外任意处、或按 Esc，关闭「更多」下拉菜单
+function onDocPointerDown(e) {
+  if (!menuOpen.value) return;
+  if (e.target.closest?.('.top-actions, #menu')) return;
+  menuOpen.value = false;
+}
+function onDocKey(e) {
+  if (e.key === 'Escape' && menuOpen.value) menuOpen.value = false;
+}
+
 onMounted(async () => {
+  document.addEventListener('pointerdown', onDocPointerDown, true);
+  document.addEventListener('keydown', onDocKey);
   store.setTheme(store.ui.theme);
   await store.boot();
+});
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocPointerDown, true);
+  document.removeEventListener('keydown', onDocKey);
 });
 watch(() => store.ui.tab, () => scrollTo(0, 0));
 </script>
