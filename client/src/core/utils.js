@@ -9,8 +9,10 @@ export const zh = (a, b) => String(a).localeCompare(String(b), 'zh-CN');
 export const cleanDomain = d => String(d || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').split(/[/?#]/)[0];
 export const normName = n => String(n || '').trim().toLowerCase().replace(/\s+/g, '');
 
-export const provOf = i => i?.provider === 'apple' ? 'apple' : 'wechat';
+export const provOf = i => (i?.provider && LOGIN[i.provider] && i.provider !== 'apple') ? i.provider : 'wechat';
 export const typeName = i => i.type === 'login' ? LOGIN[provOf(i)].name : i.type === 'phone' ? '手机号' : '邮箱';
+// 2.5 二级隐私：隐藏用户名时，标签显示首字 + •••
+export const lbl = (s, hideNames) => hideNames ? [...String(s || '')].slice(0, 1).join('') + '•••' : String(s || '');
 export const skin = c => `linear-gradient(145deg, ${SKINS[c] ? SKINS[c][1] : `color-mix(in srgb, ${c} 70%, #fff) 0%, ${c} 50%, color-mix(in srgb, ${c} 70%, #000) 100%`})`;
 export const idGlyph = i => i.type === 'login' ? ICON[provOf(i)] : ICON[i.type] || ICON.login;
 export const isESim = i => i.type === 'phone' && i.esim === true;
@@ -18,10 +20,20 @@ export const idIcon = (i, size = '') => `<span class="icon ${size}${isESim(i) ? 
 export const isPreset = n => PRESETS.some(p => p[0].toLowerCase() === String(n).toLowerCase());
 
 export const customIcon = a => typeof a?.icon === 'string' && a.icon.length < 400000 && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(a.icon) ? a.icon : null;
+// 预设平台库之外的本地真实图标（按域名匹配；如 Apple ID 使用的 apple.com）
+const EXTRA_ICON_DOMAINS = new Set([
+  'apple.com', 'baidu.com', 'booking.com', 'canva.com', 'cmbchina.com', 'dropbox.com',
+  'figma.com', 'microsoft.com', 'nintendo.com', 'openrouter.ai', 'perplexity.ai',
+  'playstation.com', 'poe.com', 'slack.com', 'twitch.tv', 'vercel.com', 'vip.com',
+  'visa.com', 'xbox.com', 'zoom.us',
+]);
 export const localIcon = a => {
-  const d = cleanDomain(a.domain), n = String(a.name || '').toLowerCase();
+  const d = cleanDomain(a.domain), n = String(a.name || '').trim().toLowerCase();
   const p = PRESETS.find(p => (d && (d === p[1] || d.endsWith('.' + p[1]))) || (!d && p[0].toLowerCase() === n));
-  return p ? `icons/${p[1]}.png` : null;
+  if (p) return `icons/${p[1]}.png`;
+  if (d && EXTRA_ICON_DOMAINS.has(d)) return `icons/${d}.png`;
+  if (n === 'apple id') return 'icons/apple.com.png';
+  return null;
 };
 export const favSources = d => { d = cleanDomain(d); return d ? [`https://favicon.im/${d}?larger=true`, `https://${d}/apple-touch-icon.png`, `https://${d}/favicon.ico`] : []; };
 export function brand(a) {
@@ -77,18 +89,22 @@ export function carrier(v) {
   if (p3 === '192') return '中国广电';
   return '';
 }
+export const maskValue = (i, v) => {
+  v = String(v ?? i?.value ?? '');
+  if (i?.type === 'email' || (i?.type === 'login' && v.includes('@'))) { const [u, d = ''] = v.split('@'); return u.slice(0, 2) + '•••' + (d ? '@' + d : ''); }
+  if (i?.type === 'login' && provOf(i) === 'wechat') return [...v].slice(0, 2).join('') + '•••';
+  if (i?.type === 'login' && provOf(i) === 'qq' && /^\d+$/.test(v)) return v.slice(0, 3) + '•••' + v.slice(-2);
+  if (i?.type === 'login') return v.slice(0, 2) + '•••';
+  const digits = v.replace(/\D/g, '');
+  return digits.length > 7 ? '••• •••• ' + digits.slice(-4) : digits ? '••••' : v.slice(0, 2) + '•••';
+};
 export function display(i, privacy) {
   const v = String(i?.value || '');
-  if (!privacy) return v;
-  if (i.type === 'email' || (i.type === 'login' && v.includes('@'))) { const [u, d = ''] = v.split('@'); return u.slice(0, 2) + '•••' + (d ? '@' + d : ''); }
-  if (i.type === 'login' && provOf(i) === 'wechat') return [...v].slice(0, 2).join('') + '•••';
-  if (i.type !== 'phone' && i.type !== 'login') return v.slice(0, 2) + '•••';
-  const digits = v.replace(/\D/g, '');
-  return digits.length > 7 ? '••• •••• ' + digits.slice(-4) : '••••';
+  return privacy ? maskValue(i, v) : v;
 }
 export const hd = (h, privacy) => privacy ? String(h).slice(0, 1) + '•••' : h;
-export function caps(ids, idById, privacy) {
-  return ids.map(idById).filter(Boolean).map(i => `<span class="cap" style="--c:${i.color}"><i></i>${esc(i.label || (i.type === 'login' ? LOGIN[provOf(i)].short : display(i, privacy)))}</span>`).join('');
+export function caps(ids, idById, privacy, hideNames = false) {
+  return ids.map(idById).filter(Boolean).map(i => `<span class="cap" style="--c:${i.color}"><i></i>${esc(lbl(i.label || (i.type === 'login' ? LOGIN[provOf(i)].short : display(i, privacy)), hideNames))}</span>`).join('');
 }
 export function makeIcon(file) {
   return new Promise((resolve, reject) => {

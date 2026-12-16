@@ -2,8 +2,9 @@
 import { computed, reactive, ref, watch } from 'vue';
 import { useAtlas } from '../stores/atlas.js';
 import { PRESETS, ICON } from '../core/constants.js';
-import { cleanDomain, esc, favIcon, brand, makeIcon, customIcon, hd, idIcon } from '../core/utils.js';
+import { cleanDomain, esc, favIcon, brand, makeIcon, customIcon, hd, idIcon, display, lbl } from '../core/utils.js';
 import { finalCat, clashAccount } from '../core/catalog.js';
+import { ic } from '../core/backgrounds.js';
 import SheetBar from '../components/SheetBar.vue';
 
 const store = useAtlas();
@@ -12,7 +13,7 @@ const existing = computed(() => payload.value.id ? store.accById(payload.value.i
 const f = reactive({
   name: existing.value?.name || payload.value.presetName || '',
   handle: existing.value?.handle || '', domain: existing.value?.domain || '',
-  category: existing.value ? finalCat(existing.value, store.catMap) : '其他',
+  category: existing.value ? finalCat(existing.value, store.catMap, store.catNames) : '其他',
   notes: existing.value?.notes || '', icon: customIcon(existing.value) || '',
   sel: [...(existing.value?.identityIds || (payload.value.presetId ? [payload.value.presetId] : []))],
 });
@@ -39,11 +40,11 @@ const heroIcon = computed(() => f.name || f.icon
 watch(exact, p => {
   if (!p) return;
   if (!f.domain) f.domain = p.domain;
-  f.category = finalCat({ name: p.name, domain: p.domain, category: p.cat }, store.catMap);
+  f.category = finalCat({ name: p.name, domain: p.domain, category: p.cat }, store.catMap, store.catNames);
 });
 function applyPreset(p) {
   f.name = p.name; f.domain = p.domain;
-  f.category = finalCat({ name: p.name, domain: p.domain, category: p.cat }, store.catMap);
+  f.category = finalCat({ name: p.name, domain: p.domain, category: p.cat }, store.catMap, store.catNames);
   f.icon = p.icon || '';
 }
 function toggleId(id) {
@@ -101,14 +102,14 @@ function save() {
     <div class="sec-title">用哪个邮箱或手机号注册、绑定的</div>
     <div class="group">
       <button v-for="i in store.identities" :key="i.id" class="check-cell" :class="{ on: f.sel.includes(i.id) }"
-              :style="{ '--c': i.color }" @click="toggleId(i.id)">
+              :style="{ '--c': ic(i) }" @click="toggleId(i.id)">
         <span v-html="idIcon(i)"></span>
-        <span class="cell-main"><span class="cell-title">{{ i.label || i.value }}</span>
-          <span class="cell-sub">{{ i.type === 'phone' ? '手机号' : i.type === 'login' ? '登录账号' : '邮箱' }}</span></span>
+        <span class="cell-main"><span class="cell-title">{{ i.label ? lbl(i.label, store.ui.hideNames) : display(i, store.ui.privacy) }}</span>
+          <span class="cell-sub">{{ i.type === 'phone' ? '手机号' : i.type === 'login' ? '登录账号' : '邮箱' }}{{ i.label ? ' · ' + display(i, store.ui.privacy) : '' }}</span></span>
         <span v-html="ICON.tick"></span>
       </button>
     </div>
-    <p class="hint">可以多选，比如用邮箱注册、再绑定手机号；用微信或 Apple 登录的，选上面的登录账号。</p>
+    <p class="hint">可以多选，比如用邮箱注册、再绑定手机号；用微信、QQ 或 WhatsApp 登录的，选上面的登录账号。</p>
 
     <div class="sec-title">分类</div>
     <div class="group"><div class="field"><div class="cat-ro"><span>{{ f.category }}</span><small>已锁定</small></div></div></div>

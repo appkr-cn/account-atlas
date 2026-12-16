@@ -2,9 +2,10 @@
 import { computed, watch } from 'vue';
 import { useAtlas } from '../stores/atlas.js';
 import { ICON } from '../core/constants.js';
-import { poster, favIcon, esc, hd, display, cleanDomain, idIcon, skin, provOf } from '../core/utils.js';
+import { poster, favIcon, esc, hd, display, cleanDomain, idIcon, skin, provOf, lbl } from '../core/utils.js';
 import { LOGIN } from '../core/constants.js';
 import { finalCat } from '../core/catalog.js';
+import { ic } from '../core/backgrounds.js';
 import WalletCard from '../components/WalletCard.vue';
 import Reel from '../components/Reel.vue';
 
@@ -14,7 +15,7 @@ const id = computed(() => store.sheet?.payload?.id);
 const identity = computed(() => type.value === 'identity' ? store.idById(id.value) : null);
 const account = computed(() => type.value === 'account' ? store.accById(id.value) : null);
 const accs = computed(() => identity.value ? store.accountsOf(identity.value.id) : []);
-const bound = computed(() => identity.value ? store.identities.filter(i => i.type === 'login' && i.via === identity.value.id) : []);
+const bound = computed(() => identity.value ? store.boundTo(identity.value.id) : []);
 const ids = computed(() => account.value ? (account.value.identityIds || []).map(x => store.idById(x)).filter(Boolean) : []);
 const domain = computed(() => account.value ? cleanDomain(account.value.domain) : '');
 
@@ -23,13 +24,13 @@ watch(() => identity.value?.id, () => { store.ui.idEdit = false; }, { immediate:
 const cineAccount = computed(() => {
   const a = account.value; if (!a) return '';
   return `${poster([a, a, a, a], 4, 'backdrop')}${favIcon(a, 'lg')}
-    <h2>${esc(a.name)}</h2>${a.handle ? `<p class="acc-handle">${esc(hd(a.handle, store.ui.privacy))}</p>` : ''}
-    <div class="caps"><span class="cap dim">${esc(finalCat(a, store.catMap))}</span>${domain.value ? `<span class="cap dim">${esc(domain.value)}</span>` : ''}</div>`;
+    <h2>${esc(a.name)}</h2>${a.handle ? `<p class="acc-handle">${esc(hd(a.handle, store.ui.privacy || store.ui.hideNames))}</p>` : ''}
+    <div class="caps"><span class="cap dim">${esc(finalCat(a, store.catMap, store.catNames))}</span>${domain.value ? `<span class="cap dim">${esc(domain.value)}</span>` : ''}</div>`;
 });
 
 function copy() {
   const v = identity.value?.value || '';
-  navigator.clipboard?.writeText(v).then(() => store.showToast('已复制到剪贴板')).catch(() => store.showToast(v));
+  if (v) store.copySecret(v, '账号');
 }
 function askDelIdentity() {
   store.openSheet('confirm', {
@@ -43,7 +44,7 @@ function askDelAccount() {
     fn: () => store.delAccount(id.value),
   });
 }
-// 身份详情里的网站记录：与网站页一致，先确认再删
+// 身份详情里的网站记录：先确认再删
 function askDelSite(siteId) {
   const a = store.accById(siteId);
   if (!a) return;
@@ -56,7 +57,7 @@ function askDelSite(siteId) {
 
 <template>
   <div class="sheet-body" v-if="identity">
-    <div class="cine idcine" :style="{ '--c': identity.color, '--g': skin(identity.color) }">
+    <div class="cine idcine" :style="{ '--c': ic(identity), '--g': skin(ic(identity)) }">
       <div class="id-aura"></div><WalletCard :identity="identity" static />
     </div>
     <div class="actions">
@@ -96,14 +97,14 @@ function askDelSite(siteId) {
       <a v-if="domain" class="action" :href="`https://${domain}`" target="_blank" rel="noopener" v-html="ICON.open + '打开网站'"></a>
       <button v-else class="action" disabled style="opacity:.35" v-html="ICON.open + '打开网站'"></button>
       <button class="action" @click="store.openSheet('accountForm', { id: account.id })" v-html="ICON.edit + '编辑'"></button>
-      <button v-if="store.ui.siteEdit" class="action destructive" @click="askDelAccount" v-html="ICON.trash + '删除'"></button>
+      <button class="action destructive" @click="askDelAccount" v-html="ICON.trash + '删除'"></button>
     </div>
     <div class="sec-title">注册或绑定用的</div>
     <div class="group">
       <button v-for="i in ids" :key="i.id" class="cell" @click="store.openSheet('identity', { id: i.id })">
         <span v-html="idIcon(i)"></span>
         <span class="cell-main"><span class="cell-title">{{ display(i, store.ui.privacy) }}</span>
-          <span v-if="i.label" class="cell-sub">{{ i.label }}</span></span>
+          <span v-if="i.label" class="cell-sub">{{ lbl(i.label, store.ui.hideNames) }}</span></span>
         <span v-html="ICON.chev"></span>
       </button>
       <div v-if="!ids.length" class="cell" style="color:var(--secondary)">还没有选择邮箱或手机号</div>

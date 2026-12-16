@@ -7,13 +7,15 @@ import IdentityForm from '../sheets/IdentityForm.vue';
 import AccountForm from '../sheets/AccountForm.vue';
 import PickAppsSheet from '../sheets/PickAppsSheet.vue';
 import MiscSheets from '../sheets/MiscSheets.vue';
+import CategorySheet from '../sheets/CategorySheet.vue';
 
 const store = useAtlas();
 const MAP = {
   identity: DetailSheet, account: DetailSheet,
   identityForm: IdentityForm, accountForm: AccountForm,
-  pickApps: PickAppsSheet,
+  pickApps: PickAppsSheet, category: CategorySheet,
   confirm: MiscSheets, order: MiscSheets, sync: MiscSheets,
+  export: MiscSheets, importPass: MiscSheets, share: MiscSheets,
 };
 const current = computed(() => store.sheet ? MAP[store.sheet.type] : null);
 const closeX = computed(() => ['identity', 'account'].includes(store.sheet?.type));

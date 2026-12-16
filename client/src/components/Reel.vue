@@ -9,8 +9,8 @@ const emit = defineEmits(['open', 'delete']);
 const store = useAtlas();
 const inner = computed(() => {
   const a = props.account;
-  const handle = a.handle ? `<em class="hd">${esc(hd(a.handle, store.ui.privacy))}</em>` : '';
-  const cp = caps(a.identityIds || [], id => store.idById(id), store.ui.privacy) || '<span class="cap dim">未关联</span>';
+  const handle = a.handle ? `<em class="hd">${esc(hd(a.handle, store.ui.privacy || store.ui.hideNames))}</em>` : '';
+  const cp = caps(a.identityIds || [], id => store.idById(id), store.ui.privacy, store.ui.hideNames) || '<span class="cap dim">未关联</span>';
   return `${poster([a], 1, 'blur')}${favIcon(a)}
     <span class="reel-main"><span class="reel-title">${esc(a.name)}${handle}</span><span class="caps">${cp}</span></span>
     ${props.meta ? `<span class="reel-meta">${esc(props.meta)}</span>` : ICON.chev}`;

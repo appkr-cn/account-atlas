@@ -7,7 +7,7 @@ import { useAtlas } from '../stores/atlas.js';
 const props = defineProps({ account: { type: Object, required: true }, del: Boolean });
 const emit = defineEmits(['open', 'delete']);
 const store = useAtlas();
-const label = computed(() => props.account.handle ? hd(props.account.handle, store.ui.privacy) : props.account.name);
+const label = computed(() => props.account.handle ? hd(props.account.handle, store.ui.privacy || store.ui.hideNames) : props.account.name);
 const inner = computed(() => favIcon(props.account) + `<span>${esc(label.value)}</span>`);
 </script>
 

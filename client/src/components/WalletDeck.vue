@@ -118,6 +118,7 @@ function onClickCapture(e) {
   const w = walletEl.value; if (!w) return;
   const card = e.target.closest?.('.wcard');
   if (!card) return;
+  if (e.target.closest?.('.wc-eye')) return; // 眼睛按钮交给卡片自己处理，不触发居中/打开
   if (suppressClick) { e.stopPropagation(); e.preventDefault(); return; }
   if (card.classList.contains('ghost')) return; // 加号卡：直接触发自身点击，不走「先居中再点开」
   const k = cardEls().indexOf(card);

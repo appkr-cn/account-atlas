@@ -31,7 +31,7 @@ function add() {
   list.value.filter(p => chosen.value.has(p.name)).forEach(p => {
     const res = store.addAccount({
       name: p.name, domain: cleanDomain(p.domain),
-      category: finalCat({ name: p.name, domain: p.domain, category: p.cat }, store.catMap),
+      category: finalCat({ name: p.name, domain: p.domain, category: p.cat }, store.catMap, store.catNames),
       identityIds: targetId.value ? [targetId.value] : [], handle: '', notes: '', ...(p.icon ? { icon: p.icon } : {}),
     });
     if (!res.clash) n++;

@@ -45,18 +45,6 @@ svg .f{fill:currentColor;stroke:none}
 .round svg{width:19px;height:19px;stroke-width:2}
 .round:active{transform:scale(.88);background:rgba(255,255,255,.2)}
 
-.menu{position:absolute;right:max(16px,calc(50% - 394px));top:calc(env(safe-area-inset-top) + 54px);width:240px;border-radius:16px;overflow:hidden;
-  background:rgba(44,44,46,.82);backdrop-filter:blur(40px) saturate(1.8);-webkit-backdrop-filter:blur(40px) saturate(1.8);
-  box-shadow:0 18px 60px rgba(0,0,0,.6);transform-origin:top right;transform:scale(.5);opacity:0;pointer-events:none;
-  transition:transform .4s var(--spring),opacity .2s}
-.menu.open{transform:none;opacity:1;pointer-events:auto}
-.menu button{width:100%;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;font-size:16px;text-align:left}
-.menu button+button{box-shadow:inset 0 .5px 0 var(--separator)}
-.menu button:active{background:var(--fill)}
-.menu svg{width:20px;height:20px}
-.menu .destructive{color:var(--red)}
-.menu-sep{height:7px;background:rgba(0,0,0,.25)}
-
 /* ---------- layout ---------- */
 main{max-width:820px;margin:0 auto;padding:0 0 calc(110px + env(safe-area-inset-bottom))}
 .view{display:none}
@@ -67,7 +55,11 @@ main{max-width:820px;margin:0 auto;padding:0 0 calc(110px + env(safe-area-inset-
 .summary{color:var(--secondary);font-size:15px;margin-top:3px;min-height:20px}
 .block{padding:0 20px;margin-top:30px}
 .block-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:12px}
-.block-head h2{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.block-head h2{font-size:22px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:7px}
+.block-title-btn{font:inherit;letter-spacing:inherit;color:inherit;background:none;padding:0;text-align:left;cursor:pointer;transition:color .18s}
+@media (hover:hover){.block-title-btn:hover{color:var(--tint)}}
+.block-title-btn:active{opacity:.6}
+.block-count{display:inline-flex;align-items:center;justify-content:center;min-width:22px;height:20px;padding:0 7px;border-radius:999px;background:var(--fill);color:var(--secondary);font-size:12px;font-weight:600;line-height:1;letter-spacing:0;font-variant-numeric:tabular-nums}
 .link{color:var(--tint);font-size:16px}
 
 /* ---------- wallet carousel ---------- */
@@ -156,14 +148,7 @@ main{max-width:820px;margin:0 auto;padding:0 0 calc(110px + env(safe-area-inset-
 .reel .chev,.cell .chev{width:8px;height:14px;color:var(--tertiary);stroke-width:2.4}
 .reel-meta{font-size:12px;color:var(--secondary);flex:none;align-self:flex-start;padding-top:2px}
 
-/* ---------- sites view ---------- */
-.filters{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:16px 20px 6px}
-.filters::-webkit-scrollbar{display:none}
-.filters button{flex:none;padding:7px 14px;border-radius:999px;background:rgba(255,255,255,.08);font-size:14px;font-weight:500;transition:background .25s,color .25s,transform .3s var(--bounce)}
-.filters button:active{transform:scale(.94)}
-.filters button.active{background:#fff;color:#000}
-.cat-title{display:flex;align-items:baseline;justify-content:space-between;font-size:20px;font-weight:700;letter-spacing:-.015em;margin:24px 20px 10px}
-.cat-title small{font-size:14px;font-weight:400;color:var(--secondary)}
+/* ---------- account lists ---------- */
 .cat-list{display:flex;flex-direction:column;gap:8px;padding:0 20px}
 
 /* ---------- graph ---------- */
@@ -380,7 +365,6 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 .toast .tn{font-size:12px;font-weight:600;color:var(--secondary);letter-spacing:.02em}
 .toast .tt{font-size:15px}
 /* sync */
-.menu button span small{display:block;font-size:12.5px;color:var(--secondary);font-weight:400;margin-top:1px}
 .sync-hero p{font-size:14px;color:var(--secondary);text-align:center}
 .sync-ic{display:grid;place-items:center;background:linear-gradient(160deg,#64d2ff,#0a84ff 55%,#5e5ce6);color:#fff}
 .sync-ic svg{width:40px;height:40px;stroke:#fff;stroke-width:1.8;fill:rgba(255,255,255,.18)}
@@ -393,7 +377,6 @@ main{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
 body.is-empty main .block, body.is-empty #dots{display:none}
 .wcard.ghost.first{display:flex;align-items:center;justify-content:center;padding:0;background:transparent}
 .wcard.ghost.first svg{width:44px;height:44px}
-.menu [hidden]{display:none}
 .reel{min-width:0}
 @media (min-width:700px){.wallet{-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}}
 
@@ -480,8 +463,6 @@ html[data-theme=light] .glow::after{background:linear-gradient(180deg,transparen
 html[data-theme=light] .top.scrolled{background:rgba(242,242,247,.72)}
 html[data-theme=light] .round{background:rgba(255,255,255,.75);box-shadow:0 1px 3px rgba(0,0,0,.08)}
 html[data-theme=light] .round:active{background:#fff}
-html[data-theme=light] .menu{background:rgba(255,255,255,.86);box-shadow:0 18px 60px rgba(0,0,0,.18)}
-html[data-theme=light] .menu-sep{background:rgba(0,0,0,.05)}
 html[data-theme=light] .pill-btn{background:rgba(255,255,255,.85);color:var(--label);box-shadow:0 1px 3px rgba(0,0,0,.06)}
 html[data-theme=light] .panel{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04),0 8px 30px rgba(0,0,0,.04)}
 html[data-theme=light] .app span{color:rgba(29,29,31,.8)}
@@ -496,8 +477,6 @@ html[data-theme=light] .reel{background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.04
 html[data-theme=light] .reel .blur{opacity:.16}
 html[data-theme=light] .cap{background:color-mix(in srgb,var(--c) 14%,#fff);color:color-mix(in srgb,var(--c) 70%,#000)}
 html[data-theme=light] .cap.dim{background:var(--fill);color:var(--secondary)}
-html[data-theme=light] .filters button{background:rgba(255,255,255,.85);box-shadow:0 1px 2px rgba(0,0,0,.05)}
-html[data-theme=light] .filters button.active{background:#1d1d1f;color:#fff}
 html[data-theme=light] .tabbar{background:rgba(255,255,255,.72);box-shadow:0 10px 34px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(0,0,0,.06)}
 html[data-theme=light] .tabbar button{color:rgba(60,60,67,.55)}
 html[data-theme=light] .tabbar button.active{color:#1d1d1f}
@@ -761,9 +740,14 @@ html[data-theme=light] .hero-edit{background:#e5e5ea}
 .wcard .esim{flex:none;display:grid;place-items:center;width:34px;height:26px;border-radius:6px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#fff;background:rgba(255,255,255,.16);box-shadow:inset 0 0 0 1px rgba(255,255,255,.55)}
 .icon.esim-ic{font-size:10px;font-weight:700;letter-spacing:.01em;color:#fff}
 .ord-sw .esim-t{font-size:10px;font-weight:700;color:#fff}
+.switch-merged{display:flex;align-items:center;gap:10px;padding:0 16px;min-height:52px}
+.switch-merged .switch-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:1;min-width:0;cursor:pointer}
+.switch-merged .switch-row>span{font-size:17px;white-space:nowrap}
+.switch-merged .switch-row+.switch-row{flex:none;padding-left:10px;border-left:.5px solid var(--separator)}
 .switch-row{justify-content:space-between;cursor:pointer}
 .switch-row span{font-size:17px}
 .switch{appearance:none;-webkit-appearance:none;flex:none;width:51px;height:31px;border-radius:999px;background:rgba(120,120,128,.32);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.switch-row input.switch,.field input.switch{flex:none;width:51px;height:31px;padding:0;margin:0}
 .switch::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .25s cubic-bezier(.3,.7,.4,1)}
 .switch:checked{background:#34c759}
 .switch:checked::after{transform:translateX(20px)}
@@ -817,7 +801,7 @@ html[data-theme=light] .grp-item.lift{box-shadow:0 12px 28px rgba(0,0,0,.16),0 0
 .cell-detail{color:var(--tint);font-size:13px;font-weight:600}
 .grp-list.over{border-color:var(--tint)!important;background:color-mix(in srgb,var(--tint) 12%,transparent)!important}
 
-/* 图标+文字宫格（主页 & 网站页统一） */
+/* 图标+文字宫格 */
 .app-wrap{position:relative;display:flex;justify-content:center;min-width:0}
 .app-wrap>.app{width:100%}
 .site-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 6px;padding:0 20px}
@@ -829,52 +813,10 @@ html[data-theme=light] .grp-item.lift{box-shadow:0 12px 28px rgba(0,0,0,.16),0 0
 html[data-theme=light] .app-del{background:rgba(118,118,128,.12)}
 @media (hover:none){.app-del{opacity:1}}
 
-/* 网站页：按分类分区 + 编辑模式 */
-/* 页面走浏览器原生滚动（不再有内部滚动区）；左侧导航 sticky 吸附在顶栏下方，不随内容移动 */
-/* --sites-gap：导航卡片顶边相对两栏顶部的偏移（= .cat-bar 的 padding-top 8px + 小字居中下沉 8px），
-   让卡片顶边与「按分类整理…」那行的字顶齐平 */
-.sites-view{--sites-gap:16px;--sites-top:calc(52px + env(safe-area-inset-top))}
-/* 浏览器原生滚动：整页可下滑；左侧导航 sticky 钉在顶栏下方，不随内容移动 */
-.sites-view.active{display:flex;flex-direction:column}
-.sites-view>.hello{flex:none}
-.sites-layout{display:flex;align-items:flex-start;gap:18px}
-.cat-side{flex:none;position:sticky;top:calc(var(--sites-top) + var(--sites-gap));align-self:flex-start;width:150px;margin:var(--sites-gap) 0 0 20px;height:calc(100dvh - var(--sites-top) - var(--sites-gap) - 20px);display:flex;flex-direction:column;gap:1px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--surface-2);border-radius:12px;padding:5px}
-.cat-side::-webkit-scrollbar{display:none}
-.cat-side button{flex:1 1 0;display:flex;align-items:center;justify-content:space-between;gap:9px;padding:9px 11px;min-height:36px;border-radius:10px;background:transparent;color:var(--secondary);font-size:13.5px;font-weight:500;text-align:left;transition:background .16s,color .16s,transform .25s var(--bounce)}
-.cat-side button:active{transform:scale(.98);background:var(--fill)}
-.cat-side button.zero{color:var(--tertiary)}
-.cat-side button.active{background:color-mix(in srgb,var(--tint) 16%,transparent);color:var(--tint);font-weight:600}
-.cat-side button.viewing:not(.active){color:var(--tint);box-shadow:inset 2px 0 var(--tint)}
-.cat-side button small{font-size:11px;font-weight:600;color:var(--tertiary);font-variant-numeric:tabular-nums}
-.cat-side button.active small{color:var(--tint)}
-.side-ic{width:26px;height:26px;flex:none;border-radius:8px;display:grid;place-items:center;color:#fff;background:color-mix(in srgb,var(--cc) 84%,#000)}
-.side-ic span{display:grid;place-items:center}
-.side-ic svg{width:15px;height:15px;stroke-width:1.9;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
-.side-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-/* 右栏随整页滚动，无内部滚动容器 */
-.sites-main{flex:1;min-width:0}
-html[data-theme=light] .cat-side{background:#fff}
-.cat-none{margin:2px 0 0;font-size:13px;color:var(--tertiary)}
-@media (max-width:719px){
-  .sites-view.active{display:block}
-  .sites-layout{display:flex;flex-direction:column;gap:0}
-  .cat-side{position:static;width:auto;align-self:auto;height:auto;margin:12px 20px 0;max-height:34vh;padding:4px}
-  .cat-side button{flex:none}
-}
-.filters button small{margin-left:6px;font-size:11.5px;font-weight:600;color:var(--tertiary);font-variant-numeric:tabular-nums}
-.filters button.active small{color:rgba(0,0,0,.45)}
-/* 提示条随内容一起滚动，不做 sticky，避免浮在卡片上方「飘」 */
-.cat-bar{display:flex;align-items:center;gap:12px;padding:8px 20px 0}
-.cat-bar-tip{flex:1;min-width:0;font-size:12.5px;line-height:1.4;color:var(--tertiary)}
+/* 账号详情等处的编辑态按钮 */
 .edit-toggle{flex:none;padding:6px 15px;border-radius:999px;background:var(--fill);color:var(--tint);font-size:13px;font-weight:600;transition:background .2s,color .2s,transform .2s var(--bounce)}
 .edit-toggle:active{transform:scale(.94)}
 .edit-toggle.on{background:var(--tint);color:#fff}
-.cat-sec{margin-top:2px}
-.cat-head{display:flex;align-items:center;gap:10px;margin:22px 20px 12px}
-.cat-head h2{font-size:19px;font-weight:700;letter-spacing:-.015em}
-.cat-head small{font-size:12px;font-weight:600;color:var(--secondary);background:var(--fill);border-radius:999px;padding:2px 9px;font-variant-numeric:tabular-nums}
-.cat-badge{width:30px;height:30px;flex:none;border-radius:9px;display:grid;place-items:center;color:#fff;background:color-mix(in srgb,var(--cc) 84%,#000);box-shadow:0 4px 12px color-mix(in srgb,var(--cc) 30%,transparent)}
-.cat-badge svg{width:17px;height:17px;stroke-width:1.9;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
 .app-rec{position:absolute;left:2px;top:-7px;z-index:3;width:26px;height:26px;display:flex;align-items:center;justify-content:center;border-radius:9px;color:var(--tertiary);background:rgba(118,118,128,.2);opacity:.85;transition:opacity .18s,background .2s,color .2s}
 .app-rec:active{background:color-mix(in srgb,var(--tint) 26%,transparent);color:var(--tint)}
 .app-rec svg{width:14px;height:14px;stroke-width:2}
@@ -919,27 +861,102 @@ html[data-theme=light] .settings-view .set-ic{background:rgba(118,118,128,.12)}
 .hello+.map{margin-top:18px}
 .settings-view .hello+.sec-title{margin-top:18px}
 
-/* 四个导航项：首页 / 网站 / 关系 / 设置 */
-.tabbar{--tw:62px;grid-template-columns:repeat(4,var(--tw))}
+/* 三个导航项：首页 / 关系图 / 设置 */
+.tabbar{--tw:62px;grid-template-columns:repeat(3,var(--tw))}
 @media (max-width:340px){.tabbar{--tw:56px}}
 
 /* 「把 XX 归类到」分类选择宫格 */
 .cat-pick-body{padding-top:0}
-.cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding:2px 4px 10px}
-@media (min-width:420px){.cat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-.cat-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:9px;padding:15px 6px 13px;border-radius:16px;background:var(--fill);box-shadow:inset 0 0 0 1.5px transparent;transition:transform .2s var(--bounce),box-shadow .2s,background .2s}
-.cat-tile:active{transform:scale(.93)}
-.cat-tile:hover{background:var(--fill-2)}
-.cat-tile.on{box-shadow:inset 0 0 0 1.5px var(--tint);background:color-mix(in srgb,var(--tint) 14%,var(--fill))}
+.cat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 12px;padding:4px 6px 16px}
+@media (min-width:600px){.cat-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.cat-grid .cat-tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 8px 16px;border-radius:16px;background:var(--fill);box-shadow:inset 0 0 0 1.5px transparent;transition:transform .2s var(--bounce),box-shadow .2s,background .2s}
+.cat-grid .cat-tile:active{transform:scale(.93)}
+.cat-grid .cat-tile:hover{background:var(--fill-2)}
+.cat-grid .cat-tile.on{box-shadow:inset 0 0 0 1.5px var(--tint);background:color-mix(in srgb,var(--tint) 14%,var(--fill))}
 .cat-ic{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;background:color-mix(in srgb,var(--cc) 84%,#000);box-shadow:0 6px 18px color-mix(in srgb,var(--cc) 34%,transparent)}
 .cat-ic svg{width:26px;height:26px;stroke-width:1.9}
 .cat-name{font-size:13px;font-weight:600;color:var(--label);white-space:nowrap}
-.cat-tile.on .cat-name{color:var(--tint)}
-.cat-cur{position:absolute;top:7px;right:8px;font-size:10px;font-weight:700;color:var(--tint)}
+.cat-grid .cat-tile.on .cat-name{color:var(--tint)}
 html[data-theme=light] .cat-ic{background:var(--cc)}
-html[data-theme=light] .cat-tile{background:rgba(118,118,128,.12)}
-html[data-theme=light] .cat-tile:hover{background:rgba(118,118,128,.2)}
+html[data-theme=light] .cat-grid .cat-tile{background:rgba(118,118,128,.12)}
+html[data-theme=light] .cat-grid .cat-tile:hover{background:rgba(118,118,128,.2)}
 
 /* 变更提示：两行显示，不截断 */
 .toast.long{max-width:min(430px,calc(100vw - 24px))}
 .toast.long .tt{white-space:pre-line;overflow:visible;text-overflow:clip;font-size:13.5px;font-weight:500;line-height:1.4;letter-spacing:0}
+
+/* ============ 合并上游 2.9 的 Web 能力样式（保持本地主题变量与设计体系） ============ */
+/* 二级隐私：卡上眼睛按钮 */
+.wc-value{display:flex;align-items:center;gap:8px}
+.wc-value .wc-v{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.wc-eye{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.18);cursor:pointer;margin-left:auto;transition:transform .3s var(--bounce),background .2s;position:relative;z-index:2}
+.wc-eye svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.wc-eye:active{transform:scale(.88);background:rgba(255,255,255,.3)}
+
+/* 卡片背景图 */
+.wcard .wc-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;pointer-events:none;user-select:none}
+.wcard.has-bg::before{background:linear-gradient(180deg,rgba(0,0,0,.38) 0%,rgba(0,0,0,0) 38%,rgba(0,0,0,0) 48%,rgba(0,0,0,.55) 100%)}
+.wcard.has-bg .wc-kind,.wcard.has-bg .wc-count,.wcard.has-bg .wc-note{text-shadow:0 1px 6px rgba(0,0,0,.35)}
+.bgpicks{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 10px;padding:16px}
+.bgpick{aspect-ratio:1.586;border-radius:9px;background:var(--fill) center/cover no-repeat;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;
+  font-size:11px;font-weight:600;color:var(--secondary);cursor:pointer;transition:transform .35s var(--bounce),box-shadow .2s;position:relative;overflow:hidden;text-align:center;padding:4px}
+.bgpick:active{transform:scale(.94)}
+.bgpick.active{box-shadow:0 0 0 2px var(--group-bg,#2c2c2e),0 0 0 4px var(--tint)}
+.bgpick.add svg{width:18px;height:18px;stroke-width:2}
+.bgpick.add{color:var(--tint)}
+html[data-theme=light] .bgpick.active{box-shadow:0 0 0 2px #fff,0 0 0 4px var(--tint)}
+
+/* 身份模型 2.4：Apple 标记、绑定关系标签 */
+.apple-tag{display:inline-flex;align-items:center;gap:2px;margin-left:6px;padding:1px 5px;border-radius:6px;background:var(--fill);font-size:11px;font-weight:600;color:var(--secondary);vertical-align:2px}
+.apple-tag svg{width:11px;height:11px}
+.switch-row span svg{width:16px;height:16px;vertical-align:-2px;margin-right:6px;display:inline-block}
+.prov-pills button.on[data-p=qq]{background:#12b7f5;color:#fff}
+.prov-pills button.on[data-p=facebook]{background:#25d366;color:#fff}
+
+/* 表单复选框与提示 */
+.chk-row{cursor:pointer;min-height:50px}
+.chk-row input{width:22px;height:22px;flex:none;accent-color:var(--tint);margin:0}
+.hint.warn{color:#ff9f0a}
+.hint.err{color:var(--red)}
+.alert-actions button.primary{color:var(--tint);font-weight:600}
+
+/* 分享我的星图预览 */
+.share-prev{display:flex;justify-content:center}
+.share-prev img{width:min(320px,100%);border-radius:24px;box-shadow:0 16px 40px rgba(0,0,0,.35);min-height:120px;background:rgba(127,127,127,.1)}
+
+/* 操作演示聚光灯 */
+#tourLayer{position:fixed;inset:0;z-index:9999;pointer-events:none}
+#tourLayer.dim{background:rgba(0,0,0,.45)}
+.tour-hole{position:fixed;border-radius:16px;box-shadow:0 0 0 200vmax rgba(0,0,0,.58);transition:left .3s cubic-bezier(.32,.72,0,1),top .3s cubic-bezier(.32,.72,0,1),width .3s cubic-bezier(.32,.72,0,1),height .3s cubic-bezier(.32,.72,0,1);pointer-events:none}
+.tour-hole::after{content:'';position:absolute;inset:-3px;border-radius:19px;border:2px solid rgba(255,255,255,.85);animation:tourPulse 1.1s ease-in-out infinite alternate}
+@keyframes tourPulse{from{inset:-2px;opacity:.95}to{inset:-7px;opacity:.35}}
+.tour-tip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 32px));padding:16px;border-radius:20px;background:#2c2c2e;color:#fff;pointer-events:auto;box-shadow:0 20px 50px rgba(0,0,0,.45);z-index:1}
+.tour-tip.top{bottom:auto;top:calc(70px + env(safe-area-inset-top))}
+.tour-h{display:flex;align-items:baseline;gap:8px}
+.tour-h b{font-size:17px;flex:1}
+.tour-h small{font-size:13px;color:rgba(235,235,245,.6)}
+.tour-tip p{margin-top:6px;font-size:14px;color:rgba(235,235,245,.7);line-height:1.45}
+.tour-a{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.tour-a button{padding:8px 14px;border-radius:999px;font-size:15px;color:rgba(235,235,245,.75)}
+.tour-a button[data-tour=demo]{color:var(--tint);font-weight:500}
+.tour-a .tour-go{background:var(--tint);color:#fff;font-weight:600;padding:8px 18px}
+html[data-theme=light] .tour-tip{background:#fff;color:#000}
+html[data-theme=light] .tour-tip p,html[data-theme=light] .tour-h small,html[data-theme=light] .tour-a button{color:rgba(60,60,67,.7)}
+html[data-theme=light] .tour-a .tour-go{color:#fff}
+
+/* 关系图 2.9：聚焦 / zoom / 离开淡出 / 关闭按钮 */
+.map{touch-action:manipulation}
+.map .gone{opacity:0!important;pointer-events:none}
+.mcard.gone{transform:scale(.94)}
+.mapp.gone{transform:translateX(12px)}
+.mgroup{transition:opacity .3s}
+.threads path.gone{stroke-opacity:0!important;transition:stroke-opacity .2s}
+.map.focus .mcard.lit{opacity:1}
+.map.focus .mapp.on{opacity:1;transform:scale(1.04)}
+.map.focus .mapp.lit{opacity:1}
+.mback{position:absolute;right:16px;top:-8px;height:30px;display:flex;align-items:center;gap:4px;padding:0 12px 0 9px;border-radius:999px;font-size:13px;font-weight:600;
+  color:var(--secondary);background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.14);opacity:0;pointer-events:none;transform:scale(.9);transition:opacity .25s,transform .3s var(--bounce);z-index:3}
+.mback svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round}
+.map.zoom .mback{opacity:1;pointer-events:auto;transform:none}
+.mback:active{transform:scale(.94)}
+html[data-theme=light] .mback{background:rgba(0,0,0,.06);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08)}
