@@ -9,8 +9,16 @@ import { ICON } from '../core/constants.js';
 const emit = defineEmits(['open']);
 const store = useAtlas();
 const deck = computed(() => store.kindDeck);
-const active = computed(() => Math.max(0, Math.min(store.ui.active, deck.value.length - 1)));
+// 已有任意身份时，卡包末尾常驻一张加号幽灵卡（与真实卡同尺寸、同轮播规范）
+const hasGhost = computed(() => store.identities.length > 0);
+const total = computed(() => deck.value.length + (hasGhost.value ? 1 : 0));
+const active = computed(() => Math.max(0, Math.min(store.ui.active, Math.max(0, total.value - 1))));
+const ghostWord = computed(() => ({ email: '邮箱', phone: '手机号', login: '登录' }[store.ui.kind] || '身份'));
 const walletEl = ref(null);
+function addIdentity() {
+  // 有身份时按当前分类预设表单类型；空态没有分类上下文，走表单默认
+  store.openSheet('identityForm', hasGhost.value ? { presetType: store.ui.kind } : {});
+}
 
 const ARROW_L = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const ARROW_R = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>';
@@ -55,7 +63,7 @@ function coverflow() {
     if (g.sheen && s !== g.s) g.sheen.style.transform = g.s = s;
     if (Math.abs(d) < bestD) { bestD = Math.abs(d); best = k; }
   });
-  if (deck.value.length && best !== store.ui.active) store.setActive(best);
+  if (total.value && best !== store.ui.active) store.setActive(best);
 }
 function onScroll() {
   const w = walletEl.value; if (!w) return;
@@ -65,8 +73,8 @@ function onScroll() {
   if (!raf) raf = requestAnimationFrame(coverflow);
 }
 function goTo(k) {
-  if (!deck.value.length) return;
-  const n = Math.max(0, Math.min(deck.value.length - 1, k));
+  if (!total.value) return;
+  const n = Math.max(0, Math.min(total.value - 1, k));
   store.setActive(n);
   centerCard(n);
 }
@@ -74,7 +82,7 @@ function go(d) { goTo(active.value + d); }
 
 // —— 桌面鼠标拖拽（触屏交给原生 overflow-x / scroll-snap，保持惯性）——
 function onPointerDown(e) {
-  if (e.pointerType === 'touch' || e.button !== 0 || deck.value.length < 2) return;
+  if (e.pointerType === 'touch' || e.button !== 0 || total.value < 2) return;
   const w = walletEl.value; if (!w) return;
   drag = { x: e.clientX, y: e.clientY, left: w.scrollLeft, moved: false };
 }
@@ -111,6 +119,7 @@ function onClickCapture(e) {
   const card = e.target.closest?.('.wcard');
   if (!card) return;
   if (suppressClick) { e.stopPropagation(); e.preventDefault(); return; }
+  if (card.classList.contains('ghost')) return; // 加号卡：直接触发自身点击，不走「先居中再点开」
   const k = cardEls().indexOf(card);
   if (k >= 0 && k !== active.value) {
     e.stopPropagation(); e.preventDefault();
@@ -118,7 +127,7 @@ function onClickCapture(e) {
   }
 }
 function onKey(e) {
-  if (store.ui.tab !== 'home' || deck.value.length < 2) return;
+  if (store.ui.tab !== 'home' || total.value < 2) return;
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '')) return;
   if (document.querySelector('.sheet.open, #spotLayer.show')) return;
   if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
@@ -133,7 +142,7 @@ function sync() {
 }
 const onResize = () => { geo = null; if (!raf) raf = requestAnimationFrame(coverflow); };
 
-watch(() => store.ui.kind, () => { store.setActive(0); nextTick(sync); });
+watch(() => store.ui.kind, () => { nextTick(sync); });
 watch(() => deck.value.length, () => nextTick(sync));
 watch(() => store.ui.tab, t => { if (t === 'home') nextTick(sync); });
 
@@ -165,11 +174,13 @@ onBeforeUnmount(() => {
   <div class="wallet" id="wallet" ref="walletEl" @scroll.passive="onScroll"
        @pointerdown="onPointerDown" @click.capture="onClickCapture"
        title="拖动卡片、点击箭头或使用 ← → 方向键切换">
-    <template v-if="deck.length">
-      <WalletCard v-for="i in deck" :key="i.id" :identity="i" @open="id => emit('open', id)" />
-    </template>
-    <button v-else class="wcard ghost first" @click="store.openSheet('identityForm', {})">
-      <img :src="'./icon.png'" alt=""><b>账号星图</b><span>从一个邮箱或手机号开始</span><em v-html="ICON.plus + '添加'"></em>
+    <WalletCard v-for="i in deck" :key="i.id" :identity="i" @open="id => emit('open', id)" />
+    <button v-if="hasGhost" type="button" class="wcard ghost" :class="{ sim: store.ui.kind === 'phone' }"
+            :aria-label="`添加${ghostWord}`" @click="addIdentity">
+      <div v-html="ICON.plus + '添加' + ghostWord"></div>
+    </button>
+    <button v-else type="button" class="wcard ghost first" aria-label="添加身份" @click="addIdentity">
+      <span v-html="ICON.plus"></span>
     </button>
   </div>
 
@@ -177,12 +188,13 @@ onBeforeUnmount(() => {
     <button type="button" class="nav-btn prev" :disabled="active <= 0"
             aria-label="上一张卡片" @click="go(-1)" v-html="ARROW_L"></button>
     <div class="dots" id="dots">
-      <button v-for="(i, k) in deck" :key="i.id" type="button" class="dot"
-              :class="{ on: k === active }" :aria-label="`第 ${k + 1} 张卡片`"
-              :aria-current="k === active ? 'true' : undefined" @click="goTo(k)"></button>
+      <button v-for="k in total" :key="k" type="button" class="dot"
+              :class="{ on: k - 1 === active }"
+              :aria-label="k - 1 < deck.length ? `第 ${k} 张卡片` : '添加身份'"
+              :aria-current="k - 1 === active ? 'true' : undefined" @click="goTo(k - 1)"></button>
     </div>
-    <button type="button" class="nav-btn next" :disabled="active >= deck.length - 1"
+    <button type="button" class="nav-btn next" :disabled="active >= total - 1"
             aria-label="下一张卡片" @click="go(1)" v-html="ARROW_R"></button>
   </div>
-  <p class="deck-hint" v-if="deck.length > 1">拖动卡片 · 点箭头或圆点 · ← → 方向键切换（Shift + 滚轮可横向滚动）</p>
+  <p class="deck-hint" v-if="total > 1">拖动卡片 · 点箭头或圆点 · ← → 方向键切换（Shift + 滚轮可横向滚动）</p>
 </template>

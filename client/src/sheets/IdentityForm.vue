@@ -61,8 +61,15 @@ function save() {
   const data = { type: f.type, value, label: f.label.trim(), color: f.color, notes: f.notes.trim() };
   if (f.type === 'phone' && f.esim) data.esim = true;
   if (f.type === 'login') { data.provider = f.provider; if (f.via) data.via = f.via; }
-  if (existing.value) store.updIdentity(existing.value.id, data);
-  else store.addIdentity(data);
+  if (existing.value) {
+    store.updIdentity(existing.value.id, data);
+  } else {
+    const id = store.addIdentity(data);
+    // 新增后切到对应分类，并把卡包定位到刚添加的这张卡
+    if (store.ui.kind !== data.type) store.setKind(data.type);
+    const idx = store.kindDeck.findIndex(x => x.id === id);
+    if (idx >= 0) store.setActive(idx);
+  }
   store.closeSheet();
   store.showToast(existing.value ? '已保存' : '已添加身份');
 }
