@@ -313,6 +313,13 @@ export const useAtlas = defineStore('atlas', {
       this.closeSheet();
       this.undoToast('已删除这个身份');
     },
+    togglePinApp(identityId, accountId) {
+      const i = this.idById(identityId); if (!i) return;
+      const list = Array.isArray(i.pinnedApps) ? i.pinnedApps : [];
+      i.pinnedApps = list.includes(accountId) ? list.filter(x => x !== accountId) : [...list, accountId];
+      if (!i.pinnedApps.length) delete i.pinnedApps;
+      this.save();
+    },
 
     // ---------- 网站 / App ----------
     addAccount(data) {
@@ -342,6 +349,11 @@ export const useAtlas = defineStore('atlas', {
       this.snap();
       forgetApp(a.name);
       this.accounts = this.accounts.filter(x => x.id !== id);
+      this.identities.forEach(i => {
+        if (!Array.isArray(i.pinnedApps) || !i.pinnedApps.includes(id)) return;
+        i.pinnedApps = i.pinnedApps.filter(x => x !== id);
+        if (!i.pinnedApps.length) delete i.pinnedApps;
+      });
       this.save();
       this.closeSheet();
       this.undoToast(`已删除 ${a.name}`);

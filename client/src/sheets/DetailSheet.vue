@@ -16,6 +16,15 @@ const identity = computed(() => type.value === 'identity' ? store.idById(id.valu
 const account = computed(() => type.value === 'account' ? store.accById(id.value) : null);
 const accs = computed(() => identity.value ? store.accountsOf(identity.value.id) : []);
 const bound = computed(() => identity.value ? store.boundTo(identity.value.id) : []);
+const linked = computed(() => identity.value?.type === 'login' ? store.bindsOf(identity.value) : []);
+const pinIds = computed(() => identity.value && Array.isArray(identity.value.pinnedApps) ? identity.value.pinnedApps : []);
+const pinnedAccs = computed(() => pinIds.value.map(x => accs.value.find(a => a.id === x)).filter(Boolean));
+const restAccs = computed(() => { const s = new Set(pinIds.value); return accs.value.filter(a => !s.has(a.id)); });
+const topBound = computed(() => identity.value?.type === 'login' ? [] : bound.value);
+const hasTop = computed(() => linked.value.length || topBound.value.length || pinnedAccs.value.length);
+const linkName = l => l.label ? lbl(l.label, store.ui.hideNames) : (l.type === 'phone' ? '手机号' : '邮箱');
+const linkMeta = l => `绑定${l.type === 'phone' ? '手机号' : '邮箱'} · ${display(l, store.ui.privacy)}`;
+const linkIcon = l => l.type === 'phone' && l.esim === true ? 'eSIM' : (ICON[l.type] || ICON.phone);
 const ids = computed(() => account.value ? (account.value.identityIds || []).map(x => store.idById(x)).filter(Boolean) : []);
 const domain = computed(() => account.value ? cleanDomain(account.value.domain) : '');
 
@@ -53,6 +62,9 @@ function askDelSite(siteId) {
     fn: () => store.delAccount(siteId),
   });
 }
+function togglePin(siteId) {
+  if (identity.value) store.togglePinApp(identity.value.id, siteId);
+}
 </script>
 
 <template>
@@ -66,29 +78,46 @@ function askDelSite(siteId) {
       <button class="action destructive" @click="askDelIdentity" v-html="ICON.trash + '删除'"></button>
     </div>
     <template v-if="identity.notes"><div class="sec-title">备注</div><div class="notes">{{ identity.notes }}</div></template>
-    <div class="sec-title-row">
-      <span class="sec-title">用它注册或绑定的 {{ accs.length }} 个网站与 App</span>
-      <button v-if="accs.length" class="edit-toggle" :class="{ on: store.ui.idEdit }" id="idEdit"
-              @click="store.ui.idEdit = !store.ui.idEdit">{{ store.ui.idEdit ? '完成' : '编辑' }}</button>
-    </div>
-    <div class="cat-list" style="padding:0">
-      <Reel v-for="a in accs" :key="a.id" :account="a" :del="store.ui.idEdit" @open="x => store.openSheet('account', { id: x })" @delete="askDelSite" />
-      <button class="reel" style="color:var(--tint)" @click="store.openSheet('pickApps', { presetId: identity.id })">
-        <span class="icon" style="background:rgba(255,255,255,.08);color:var(--tint)" v-html="ICON.plus"></span>
-        <span class="reel-main"><span class="reel-title" style="font-weight:500">添加网站或 App</span></span>
-      </button>
-    </div>
-    <template v-if="bound.length">
-      <div class="sec-title">绑定了这个号的登录账号</div>
-      <div class="group">
-        <button v-for="b in bound" :key="b.id" class="cell" @click="store.openSheet('identity', { id: b.id })">
+    <div v-if="hasTop" class="phone-top">
+      <div v-if="linked.length" class="bound-wrap">
+        <button v-for="l in linked" :key="l.id" class="bound-link"
+                :style="{ '--c': l.color || '#0a84ff', '--g': skin(l.color || '#0a84ff') }"
+                @click="store.openSheet('identity', { id: l.id })">
+          <span class="bound-ic" v-html="linkIcon(l)"></span>
+          <span class="bound-main">
+            <span class="bound-title">{{ linkName(l) }}</span>
+            <span class="bound-sub">{{ linkMeta(l) }}</span>
+          </span>
+          <span class="bound-chev" v-html="ICON.chev"></span>
+        </button>
+      </div>
+      <div v-if="topBound.length" class="group">
+        <button v-for="b in topBound" :key="b.id" class="cell" @click="store.openSheet('identity', { id: b.id })">
           <span v-html="idIcon(b)"></span>
           <span class="cell-main"><span class="cell-title">{{ LOGIN[provOf(b)].name }} 绑定了这个号</span>
             <span class="cell-sub">{{ display(b, store.ui.privacy) }}</span></span>
           <span v-html="ICON.chev"></span>
         </button>
       </div>
-    </template>
+      <div v-if="pinnedAccs.length" class="cat-list pinned-list" style="padding:0">
+        <Reel v-for="a in pinnedAccs" :key="a.id" :account="a" :del="store.ui.idEdit" :pin="true" :pinned="true"
+              @open="x => store.openSheet('account', { id: x })" @delete="askDelSite" @pin="togglePin" />
+      </div>
+      <div class="bound-divider" aria-hidden="true"></div>
+    </div>
+    <div class="sec-title-row">
+      <span class="sec-title">{{ pinnedAccs.length ? `其他绑定的 ${restAccs.length} 个网站与 App` : `用它注册或绑定的 ${accs.length} 个网站与 App` }}</span>
+      <button v-if="accs.length" class="edit-toggle" :class="{ on: store.ui.idEdit }" id="idEdit"
+              @click="store.ui.idEdit = !store.ui.idEdit">{{ store.ui.idEdit ? '完成' : '编辑' }}</button>
+    </div>
+    <div class="cat-list" style="padding:0">
+      <Reel v-for="a in restAccs" :key="a.id" :account="a" :del="store.ui.idEdit" :pin="true" :pinned="false"
+            @open="x => store.openSheet('account', { id: x })" @delete="askDelSite" @pin="togglePin" />
+      <button class="reel" style="color:var(--tint)" @click="store.openSheet('pickApps', { presetId: identity.id })">
+        <span class="icon" style="background:rgba(255,255,255,.08);color:var(--tint)" v-html="ICON.plus"></span>
+        <span class="reel-main"><span class="reel-title" style="font-weight:500">添加网站或 App</span></span>
+      </button>
+    </div>
   </div>
 
   <div class="sheet-body" v-else-if="account">
