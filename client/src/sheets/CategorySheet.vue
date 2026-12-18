@@ -126,15 +126,11 @@ function resetCats() {
         <p class="hint" style="margin:2px 4px 12px">点一个平台，把它的全部账号换到其他分类；改完立即生效，新增网站也会沿用。</p>
         <template v-for="[cat, list] in groups" :key="cat">
           <div class="sec-title">{{ cat }} <span class="cat-count">{{ list.length }}</span></div>
-          <div class="group">
-            <button v-for="p in list" :key="p.key" class="cell" :data-pk="p.key" @click="pick(p)">
-              <span v-html="favIcon(p)"></span>
-              <span class="cell-main">
-                <span class="cell-title">{{ p.name }}</span>
-                <span class="cell-sub">{{ p.domain || '手动添加' }}<template v-if="p.count"> · {{ p.count }} 个账号</template></span>
-              </span>
-              <span class="cell-detail">{{ p.cat }}</span>
-              <svg class="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg>
+          <div class="plat-grid">
+            <button v-for="p in list" :key="p.key" class="plat-tile" :data-pk="p.key" @click="pick(p)">
+              <span class="plat-ic" v-html="favIcon(p)"></span>
+              <span class="plat-name">{{ p.name }}</span>
+              <span v-if="p.count" class="plat-count">{{ p.count }} 个账号</span>
             </button>
           </div>
         </template>
@@ -169,6 +165,16 @@ function resetCats() {
 
 <style scoped>
 .cat-count { font-size: 12px; font-weight: 500; color: var(--tertiary); margin-left: 4px; }
+.sec-title { margin: 18px 4px 8px; }
+.plat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px 8px; margin: 0 4px 4px; }
+@media (min-width: 600px) { .plat-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.plat-tile { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; padding: 12px 4px 10px; border-radius: 14px; background: var(--fill); transition: transform .2s var(--bounce), background .2s; }
+.plat-tile:active { transform: scale(.94); background: var(--fill-2); }
+.plat-tile:hover { background: var(--fill-2); }
+.plat-ic { width: 42px; height: 42px; flex: none; display: block; }
+.plat-ic :deep(.icon) { width: 42px; height: 42px; border-radius: 12px; }
+.plat-name { width: 100%; text-align: center; font-size: 12px; line-height: 1.25; color: var(--label); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plat-count { font-size: 10.5px; line-height: 1.1; color: var(--tertiary); white-space: nowrap; }
 .pick-hero p { font-size: 14px; color: var(--secondary); text-align: center; }
 .sheet-bar .ghost { visibility: hidden; }
 .cat-edit-actions { display: flex; gap: 10px; margin: 0 4px 12px; }

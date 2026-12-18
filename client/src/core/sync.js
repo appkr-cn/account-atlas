@@ -1,12 +1,13 @@
 // 端到端加密同步：本地 AES-GCM 加密后存进 Gitee / GitHub 私密 Gist（参考上游原版实现）
 import { reactive } from 'vue';
 import { autoFix24, bindIds, setBinds } from './catalog.js';
+import { deriveKey, encryptBytes, decryptBytes, randomBytes, enc, dec } from './crypto.js';
 
 const CONF = 'atlas.sync';
 const SAVED = 'atlas.sync.saved';   // 2.9 网页版移植：关闭同步后记住连接信息（不含明文密码，一键重连用）
 const FILE = 'atlas.enc.json';
 const DESC = '账号星图 · 加密数据（只有同步密码能解开）';
-const enc = new TextEncoder(), dec = new TextDecoder();
+const ITER = 310000;
 
 const b64 = buf => {
   const u = new Uint8Array(buf); let s = '';
@@ -36,23 +37,14 @@ export const syncStatus = reactive({
   savedProvider: '',
 });
 
-const subtle = () => (typeof crypto !== 'undefined' && crypto.subtle) || null;
-
-async function derive(pass, salt) {
-  const base = await crypto.subtle.importKey('raw', enc.encode(pass), 'PBKDF2', false, ['deriveKey']);
-  return crypto.subtle.deriveKey(
-    { name: 'PBKDF2', salt, iterations: 310000, hash: 'SHA-256' },
-    base, { name: 'AES-GCM', length: 256 }, true, ['encrypt', 'decrypt'],
-  );
-}
 async function seal(obj) {
-  const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj)));
+  const iv = randomBytes(12);
+  const ct = await encryptBytes(key, iv, enc.encode(JSON.stringify(obj)));
   return JSON.stringify({ v: 1, salt: conf.salt, iv: b64(iv), ct: b64(ct), at: Date.now() });
 }
 async function open(text, k = key) {
   const box = JSON.parse(text);
-  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, k, unb64(box.ct));
+  const pt = await decryptBytes(k, unb64(box.iv), unb64(box.ct));
   return JSON.parse(dec.decode(pt));
 }
 
@@ -149,7 +141,6 @@ function localPayload() {
 
 async function run() {
   if (!conf || !key || !store) return;
-  if (!subtle()) { syncStatus.state = 'error'; syncStatus.err = '当前地址不是 HTTPS 或 localhost，浏览器不提供加密能力'; return; }
   if (busy) { again = true; return; }
   busy = true;
   syncStatus.state = 'syncing'; syncStatus.err = ''; syncStatus.provider = conf.provider;
@@ -173,7 +164,6 @@ async function run() {
 }
 
 async function enable(token, pass, prov = 'gitee') {
-  if (!subtle()) throw new Error('当前地址不是 HTTPS 或 localhost，浏览器不提供加密能力');
   token = token.trim();
   const gists = await gh('/gists?per_page=100', {}, token, prov);
   const g = Array.isArray(gists) ? gists.find(x => x.files && x.files[FILE]) : null;
@@ -182,14 +172,14 @@ async function enable(token, pass, prov = 'gitee') {
     const text = await readGist(g.id, token, prov);
     const box = JSON.parse(text);
     salt = box.salt;
-    const k = await derive(pass, unb64(salt));
+    const k = await deriveKey(pass, unb64(salt), ITER);
     try { remote = await open(text, k); } catch { throw new Error('同步密码不对（和第一次设置的不一样）'); }
     key = k;
   } else {
-    salt = b64(crypto.getRandomValues(new Uint8Array(16)));
-    key = await derive(pass, unb64(salt));
+    salt = b64(randomBytes(16));
+    key = await deriveKey(pass, unb64(salt), ITER);
   }
-  conf = { provider: prov, token, salt, key: b64(await crypto.subtle.exportKey('raw', key)), gistId: g ? g.id : null, at: 0 };
+  conf = { provider: prov, token, salt, key: b64(key), gistId: g ? g.id : null, at: 0 };
   syncStatus.provider = prov; syncStatus.state = 'idle'; syncStatus.err = '';
   localStorage.setItem(CONF, JSON.stringify(conf));
   localStorage.removeItem(SAVED); syncStatus.saved = false; syncStatus.savedProvider = '';
@@ -212,11 +202,10 @@ function init(s) {
   addEventListener('online', run);
   if (!conf) { syncStatus.state = 'off'; return; }
   syncStatus.state = 'idle'; syncStatus.provider = conf.provider; syncStatus.at = conf.at || 0;
-  if (!subtle()) { syncStatus.state = 'error'; syncStatus.err = '当前地址不是 HTTPS 或 localhost，浏览器不提供加密能力'; return; }
   try {
-    crypto.subtle.importKey('raw', unb64(conf.key), 'AES-GCM', true, ['encrypt', 'decrypt'])
-      .then(k => { key = k; run(); })
-      .catch(() => { syncStatus.state = 'error'; syncStatus.err = '本机的同步信息损坏，请重新开启'; });
+    key = unb64(conf.key);
+    if (key.length !== 32) throw 0;
+    run();
   } catch {
     syncStatus.state = 'error'; syncStatus.err = '本机的同步信息损坏，请重新开启';
   }
@@ -229,7 +218,8 @@ function schedule() {
 }
 
 async function importConfKey(c) {
-  key = await crypto.subtle.importKey('raw', unb64(c.key), 'AES-GCM', true, ['encrypt', 'decrypt']);
+  key = unb64(c.key);
+  if (key.length !== 32) throw 0;
 }
 
 function loadSaved() {
@@ -239,7 +229,6 @@ function loadSaved() {
 async function reconnect() {
   const saved = loadSaved();
   if (!saved) throw new Error('本机没有保存的同步连接');
-  if (!subtle()) throw new Error('当前地址不是 HTTPS 或 localhost，浏览器不提供加密能力');
   conf = { ...saved };
   localStorage.setItem(CONF, JSON.stringify(conf));
   localStorage.removeItem(SAVED); syncStatus.saved = false; syncStatus.savedProvider = '';

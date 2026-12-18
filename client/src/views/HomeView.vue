@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import { useAtlas } from '../stores/atlas.js';
 import { ICON, KINDS } from '../core/constants.js';
+import { lbl } from '../core/utils.js';
+import { finalCat } from '../core/catalog.js';
 import AppTile from '../components/AppTile.vue';
 import WalletDeck from '../components/WalletDeck.vue';
 
@@ -16,30 +18,26 @@ const summary = computed(() => {
     ? `${e} 个邮箱、${p} 个手机号${l ? `、${l} 个登录账号` : ''}，关联着 ${a} 个网站与 App`
     : '先添加一个邮箱或手机号';
 });
-// 默认与点击标题时展示当前导航类型下所有身份卡绑定的网站；切换到具体卡片时只展示这张卡绑定的网站
-const kindLabel = computed(() => ({ email: '邮箱', phone: '手机号', login: '登录' }[store.ui.kind] || '身份'));
-const hasKind = computed(() => store.identities.some(i => i.type === store.ui.kind));
-const kindIds = computed(() => new Set(store.identities.filter(i => i.type === store.ui.kind).map(i => i.id)));
-const focus = computed(() => {
-  const id = store.ui.homeFilter;
-  if (!id) return null;
-  const i = store.idById(id);
-  return i && i.type === store.ui.kind ? i : null;
+// 首页只展示当前居中卡片独自绑定的网站与 App
+const cur = computed(() => store.current);
+const cardLabel = computed(() => cur.value?.label ? lbl(cur.value.label, store.ui.hideNames) : '当前卡片');
+const list = computed(() => cur.value ? store.accountsOf(cur.value.id) : []);
+// 按分类管理顺序给当前卡片的 App 分组
+const groups = computed(() => {
+  const cats = store.catNames;
+  const map = new Map(cats.map(c => [c, []]));
+  for (const a of list.value) {
+    const c = finalCat(a, store.catMap, cats);
+    if (map.has(c)) map.get(c).push(a);
+  }
+  return cats.map(c => [c, map.get(c)]).filter(([, arr]) => arr.length);
 });
-const list = computed(() => {
-  if (focus.value) return store.accountsOf(focus.value.id);
-  if (!hasKind.value) return store.sortedAccounts;
-  const ids = kindIds.value;
-  return store.sortedAccounts.filter(a => (a.identityIds || []).some(x => ids.has(x)));
-});
-function showAll() { store.ui.homeFilter = null; }
-
 function openIdentity(id) { store.openSheet('identity', { id }); }
 function openAccount(id) { store.openSheet('account', { id }); }
-// 右侧「添加」：给当前选中的身份卡批量绑定应用；没有当前身份时先引导添加身份
+// 右侧「添加」：给当前居中的身份卡批量绑定应用；没有当前身份时先引导添加身份
 function addAccount() {
-  const cur = focus.value || store.current;
-  if (cur) { store.openSheet('pickApps', { presetId: cur.id }); return; }
+  const curCard = store.current;
+  if (curCard) { store.openSheet('pickApps', { presetId: curCard.id }); return; }
   store.showToast('先添加一个身份');
   store.openSheet('identityForm', {});
 }
@@ -61,15 +59,26 @@ function addAccount() {
     <div class="block">
       <div class="block-head">
         <h2>
-          <button type="button" class="block-title-btn" :title="focus ? `点击查看全部${kindLabel}账号绑定的网站与 App` : undefined" @click="showAll">全部网站与 App</button>
+          <span>{{ cardLabel }} · 绑定的 App</span>
           <span class="block-count">{{ list.length }}</span>
         </h2>
         <button class="pill-btn" @click="addAccount" v-html="ICON.plus + '添加'"></button>
       </div>
-      <div class="panel"><div class="grid" id="grid">
-        <AppTile v-for="a in list" :key="a.id" :account="a" @open="openAccount" />
-        <div v-if="!list.length" class="grid-empty">{{ focus ? '这张卡还没有绑定网站或 App，点右上角「添加」开始。' : (hasKind ? `${kindLabel}账号还没有绑定网站或 App，点右上角「添加」开始。` : '还没有网站，点右上角「添加」开始。') }}</div>
-      </div></div>
+      <div class="panel">
+        <template v-for="[cat, group] in groups" :key="cat">
+          <div class="home-cat-title">{{ cat }} <span>{{ group.length }}</span></div>
+          <div class="grid">
+            <AppTile v-for="a in group" :key="a.id" :account="a" @open="openAccount" />
+          </div>
+        </template>
+        <div v-if="!list.length" class="grid-empty">{{ cur ? '这张卡还没有绑定 App，点右上角「添加」开始。' : '先添加一个身份，再给它绑定 App。' }}</div>
+      </div>
     </div>
   </section>
 </template>
+
+<style scoped>
+.home-cat-title { margin: 22px 4px 12px; font-size: 13px; font-weight: 600; color: var(--secondary); letter-spacing: .01em; }
+.home-cat-title:first-child { margin-top: 2px; }
+.home-cat-title span { margin-left: 3px; font-size: 12px; font-weight: 500; color: var(--tertiary); }
+</style>

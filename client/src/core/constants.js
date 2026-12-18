@@ -26,7 +26,7 @@ export const LOGIN = {
 };
 export const LOGIN_PROVS = ['wechat', 'qq', 'facebook'];
 
-// 分类体系以《网站分类表.xlsx》「网站明细」为准：11 类 / 100 平台
+// 分类体系以《网站分类表.xlsx》「网站明细」为准：11 类 / 96 平台
 export const CATS = ["购物", "人工智能", "程序开发", "社交", "生活服务", "网盘邮箱", "游戏", "影音", "支付投资", "自媒体", "设计编辑"];
 export const FALLBACK_CAT = "其他"; // 隐藏兜底：仅当存在未归类平台时才显示
 export const ALL_CATS = [...CATS, FALLBACK_CAT];
@@ -47,7 +47,7 @@ export const CAT_META = {
   "其他": { c: "#8e8e93", i: "<svg viewBox=\"0 0 24 24\"><rect x=\"3.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"13.5\" y=\"3.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"3.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/><rect x=\"13.5\" y=\"13.5\" width=\"7\" height=\"7\" rx=\"2\"/></svg>" },
 };
 
-// 预设平台库：100 个平台 [名称, 域名, 分类, 品牌色]，分类可被全局 catMap 覆盖
+// 预设平台库：96 个平台 [名称, 域名, 分类, 品牌色]，分类可被全局 catMap 覆盖
 // 注：微信公众号 / 微信小程序共用 mp.weixin.qq.com，由 catalog.js 的 presetKey 区分
 export const PRESETS = [
   ["淘宝", "taobao.com", "购物", "#ff5000"],
@@ -104,8 +104,6 @@ export const PRESETS = [
   ["滴滴出行", "didiglobal.com", "生活服务", "#ff7e33"],
   ["飞猪", "fliggy.com", "生活服务", "#ffc900"],
   ["去哪儿", "qunar.com", "生活服务", "#00bcd4"],
-  ["Uber", "uber.com", "生活服务", "#2b2b2b"],
-  ["Airbnb", "airbnb.com", "生活服务", "#ff385c"],
   ["QQ 邮箱", "mail.qq.com", "网盘邮箱", "#12b7f5"],
   ["网易邮箱", "mail.163.com", "网盘邮箱", "#d7000f"],
   ["百度网盘", "pan.baidu.com", "网盘邮箱", "#06a7ff"],
@@ -113,7 +111,7 @@ export const PRESETS = [
   ["夸克", "quark.cn", "网盘邮箱", "#4a5cff"],
   ["Google", "google.com", "网盘邮箱", "#4285f4"],
   ["Outlook", "outlook.com", "网盘邮箱", "#0078d4"],
-  ["iCloud", "icloud.com", "网盘邮箱", "#3693f3"],
+  ["Apple ID", "apple.com", "网盘邮箱", "#1d1d1f"],
   ["Steam", "steampowered.com", "游戏", "#1b2838"],
   ["Epic Games", "epicgames.com", "游戏", "#313131"],
   ["米哈游", "mihoyo.com", "游戏", "#2aa4f4"],
@@ -132,10 +130,6 @@ export const PRESETS = [
   ["Binance", "binance.com", "支付投资", "#f0b90b"],
   ["OKX", "okx.com", "支付投资", "#3a3a3a"],
   ["富途牛牛", "futunn.com", "支付投资", "#ffd60a"],
-  ["MetaMask", "metamask.io", "支付投资", "#f6851b"],
-  ["Coinbase", "coinbase.com", "支付投资", "#0052ff"],
-  ["Bybit", "bybit.com", "支付投资", "#f7a600"],
-  ["Bitget", "bitget.com", "支付投资", "#00f0ff"],
   ["支付宝", "alipay.com", "支付投资", "#1677ff"],
   ["云闪付", "unionpay.com", "支付投资", "#e60012"],
   ["PayPal", "paypal.com", "支付投资", "#003087"],
@@ -144,6 +138,8 @@ export const PRESETS = [
   ["小红书", "xiaohongshu.com", "自媒体", "#ff2442"],
   ["知乎", "zhihu.com", "自媒体", "#0066ff"],
   ["抖音", "douyin.com", "自媒体", "#fe2c55"],
+  ["视频号", "channels.weixin.qq.com", "自媒体", "#07c160"],
+  ["抖音小店", "fxg.jinritemai.com", "自媒体", "#fe2c55"],
   ["哔哩哔哩", "bilibili.com", "自媒体", "#fb7299"],
   ["快手", "kuaishou.com", "自媒体", "#ff4906"],
   ["酷家乐", "kujiale.com", "设计编辑", "#00c7be"],

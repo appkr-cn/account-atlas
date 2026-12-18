@@ -14,9 +14,16 @@ const strip = o => { const { updatedAt, ...r } = o; return JSON.stringify(r); };
 const DEFAULT_CATS = [...ALL_CATS];
 const cleanCats = d => {
   const list = Array.isArray(d?.cats) ? d.cats.filter(x => typeof x === 'string' && x.trim()).map(x => x.trim()) : [];
+  if (!list.length) return [...DEFAULT_CATS];
   const uniq = [...new Set(list)];
   if (!uniq.includes(FALLBACK_CAT)) uniq.push(FALLBACK_CAT);
-  return uniq.length ? uniq : [...DEFAULT_CATS];
+  // 兼容旧数据/异常数据：分类列表只剩「其他」、没有自定义颜色，也没有大量平台被明确迁移到「其他」时，
+  // 视为旧版初始化把分类字段写丢导致的误回退，自动恢复默认分类；用户主动删到只剩「其他」则保留。
+  const cm = d?.catMap && typeof d.catMap === 'object' ? d.catMap : {};
+  const colors = d?.catColors && typeof d.catColors === 'object' ? d.catColors : {};
+  const movedToOther = Object.values(cm).filter(v => v === FALLBACK_CAT).length;
+  if (uniq.length === 1 && uniq[0] === FALLBACK_CAT && !Object.keys(colors).length && movedToOther < 50) return [...DEFAULT_CATS];
+  return uniq;
 };
 const dataOnly = d => ({
   demo: false,

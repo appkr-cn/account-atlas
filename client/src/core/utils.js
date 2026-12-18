@@ -29,7 +29,10 @@ const EXTRA_ICON_DOMAINS = new Set([
 ]);
 export const localIcon = a => {
   const d = cleanDomain(a.domain), n = String(a.name || '').trim().toLowerCase();
-  const p = PRESETS.find(p => (d && (d === p[1] || d.endsWith('.' + p[1]))) || (!d && p[0].toLowerCase() === n));
+  if (n === '微信小程序') return 'icons/wechat-miniprogram.png';
+  const p = PRESETS.find(p => p[0].toLowerCase() === n)
+    || (d && PRESETS.find(p => d === p[1]))
+    || (d && PRESETS.filter(p => d.endsWith('.' + p[1])).sort((x, y) => y[1].length - x[1].length)[0]);
   if (p) return `icons/${p[1]}.png`;
   if (d && EXTRA_ICON_DOMAINS.has(d)) return `icons/${d}.png`;
   if (n === 'apple id') return 'icons/apple.com.png';
@@ -38,7 +41,9 @@ export const localIcon = a => {
 export const favSources = d => { d = cleanDomain(d); return d ? [`https://favicon.im/${d}?larger=true`, `https://${d}/apple-touch-icon.png`, `https://${d}/favicon.ico`] : []; };
 export function brand(a) {
   const d = cleanDomain(a.domain), n = String(a.name || '').toLowerCase();
-  const p = PRESETS.find(p => (d && (d === p[1] || d.endsWith('.' + p[1]))) || p[0].toLowerCase() === n);
+  const p = PRESETS.find(p => p[0].toLowerCase() === n)
+    || (d && PRESETS.find(p => d === p[1]))
+    || (d && PRESETS.filter(p => d.endsWith('.' + p[1])).sort((x, y) => y[1].length - x[1].length)[0]);
   if (p) return p[3];
   let h = 0; for (const ch of (d || n || '?')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return `hsl(${h % 360} 62% 48%)`;

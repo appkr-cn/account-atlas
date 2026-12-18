@@ -11,7 +11,14 @@ import SheetBar from '../components/SheetBar.vue';
 const store = useAtlas();
 const type = computed(() => store.sheet?.type);
 const p = computed(() => store.sheet?.payload || {});
-const list = ref([...store.identities]);
+const ORDER_TYPES = ['phone', 'email', 'login'];
+const ORDER_LABELS = { phone: '手机号', email: '邮箱', login: '登录账号' };
+const typeRank = t => { const n = ORDER_TYPES.indexOf(t); return n < 0 ? ORDER_TYPES.length : n; };
+const list = ref([...store.identities].sort((a, b) => typeRank(a.type) - typeRank(b.type)));
+const orderSections = computed(() => ORDER_TYPES.map(kind => ({
+  kind, label: ORDER_LABELS[kind],
+  items: list.value.map((i, k) => ({ i, k })).filter(x => x.i.type === kind),
+})).filter(g => g.items.length));
 
 // ---------- 加密同步 ----------
 const PROV = {
@@ -154,7 +161,7 @@ if (type.value === 'share' && !shWithApps.length) {
 
 function move(k, d) {
   const j = k + d;
-  if (j < 0 || j >= list.value.length) return;
+  if (j < 0 || j >= list.value.length || list.value[k].type !== list.value[j].type) return;
   const arr = [...list.value];
   [arr[k], arr[j]] = [arr[j], arr[k]];
   list.value = arr;
@@ -182,17 +189,20 @@ function saveOrder() {
   <template v-else-if="type === 'order'">
     <SheetBar left="取消" title="调整卡片顺序" right="完成" right-id="saveOrder" @action="saveOrder" />
     <div class="sheet-body">
-      <p class="hint" style="margin:2px 4px 12px">用上下箭头调整首页卡片的排列顺序。</p>
-      <div class="group">
-        <div v-for="(i, k) in list" :key="i.id" class="cell">
-          <span v-html="idIcon(i)"></span>
-          <span class="cell-main"><span class="cell-title">{{ lbl(i.label || display(i, store.ui.privacy), store.ui.hideNames && i.label) }}</span>
-            <span class="cell-sub">{{ typeName(i) }}</span></span>
-          <button class="mini-btn" :disabled="k === 0" @click="move(k, -1)">↑</button>
-          <button class="mini-btn" :disabled="k === list.length - 1" @click="move(k, 1)">↓</button>
+      <p class="hint" style="margin:2px 4px 12px">按卡片类型分组，用上下箭头调整首页卡片的排列顺序。</p>
+      <template v-for="g in orderSections" :key="g.kind">
+        <div class="sec-title" style="margin:16px 4px 8px">{{ g.label }} <span style="margin-left:2px">{{ g.items.length }}</span></div>
+        <div class="group">
+          <div v-for="(entry, pos) in g.items" :key="entry.i.id" class="cell">
+            <span v-html="idIcon(entry.i)"></span>
+            <span class="cell-main"><span class="cell-title">{{ lbl(entry.i.label || display(entry.i, store.ui.privacy), store.ui.hideNames && entry.i.label) }}</span>
+              <span class="cell-sub">{{ typeName(entry.i) }}</span></span>
+            <button class="mini-btn" :disabled="pos === 0" @click="move(entry.k, -1)">↑</button>
+            <button class="mini-btn" :disabled="pos === g.items.length - 1" @click="move(entry.k, 1)">↓</button>
+          </div>
         </div>
-        <div v-if="!list.length" class="cell" style="color:var(--secondary)">还没有邮箱或手机号</div>
-      </div>
+      </template>
+      <div v-if="!list.length" class="group"><div class="cell" style="color:var(--secondary)">还没有邮箱或手机号</div></div>
     </div>
   </template>
 

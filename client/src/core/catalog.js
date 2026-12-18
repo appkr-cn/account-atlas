@@ -11,12 +11,17 @@ const DUP_DOMAINS = (() => {
 })();
 const presetKey = p => DUP_DOMAINS.has(p[1]) ? `p:${p[1]}#${p[0]}` : `p:${p[1]}`;
 
-export function platformKey(name, domain) {
+// 平台匹配优先级：名称精确 → 域名精确 → 最长子域名后缀（避免 mail.qq.com 等被父域 qq.com 抢先匹配）
+function matchPreset(name, domain) {
   const n = String(name || '').trim().toLowerCase(), d = cleanDomain(domain);
-  // 名称精确优先：共用域名时保证每个平台各自命中自己的条目
-  const byName = PRESETS.find(p => n === p[0].toLowerCase());
-  if (byName) return presetKey(byName);
-  const p = PRESETS.find(p => d && (d === p[1] || d.endsWith('.' + p[1])));
+  return PRESETS.find(p => p[0].toLowerCase() === n)
+    || (d && PRESETS.find(p => d === p[1]))
+    || (d && PRESETS.filter(p => d.endsWith('.' + p[1])).sort((x, y) => y[1].length - x[1].length)[0]);
+}
+
+export function platformKey(name, domain) {
+  const n = String(name || '').trim().toLowerCase();
+  const p = matchPreset(name, domain);
   return p ? presetKey(p) : `n:${n}`;
 }
 const catListOf = cats => (Array.isArray(cats) && cats.length ? cats : ALL_CATS);
@@ -29,17 +34,13 @@ export function finalCat(a, catMap, cats = ALL_CATS) {
   const list = catListOf(cats);
   const g = globalCat(a, catMap, list); if (g) return g;
   if (a?.catLocked && list.includes(a?.category)) return a.category;
-  const n = String(a?.name || '').toLowerCase(), d = cleanDomain(a?.domain);
-  const p = PRESETS.find(p => n === p[0].toLowerCase() || (d && (d === p[1] || d.endsWith('.' + p[1]))));
+  const p = matchPreset(a?.name, a?.domain);
   if (p) return list.includes(p[2]) ? p[2] : FALLBACK_CAT;
   if (list.includes(a?.category)) return a.category;
   const legacy = LEGACY_CAT[a?.category];
   return legacy && list.includes(legacy) ? legacy : FALLBACK_CAT;
 }
-// 重新按手动整理的 101 个平台展示：100 个预设平台 + 单独归在「网盘邮箱」的 Apple ID
-const EXTRA_PLATFORMS = [
-  { key: 'n:apple id', name: 'Apple ID', domain: 'apple.com', cat: '网盘邮箱' },
-];
+// 手动整理的 96 个平台（Apple ID 已归入预设平台）
 export function allPlatforms(state, cats = ALL_CATS) {
   const list = catListOf(cats);
   const map = new Map();
@@ -63,11 +64,6 @@ export function allPlatforms(state, cats = ALL_CATS) {
       count: 1,
       preset: !!p,
     });
-  });
-  EXTRA_PLATFORMS.forEach(p => {
-    if (map.has(p.key)) return;
-    const c = cm[p.key] || p.cat;
-    map.set(p.key, { ...p, cat: list.includes(c) ? c : FALLBACK_CAT, count: 0, preset: false });
   });
   return [...map.values()];
 }
@@ -246,15 +242,15 @@ export function demo(catMap = {}) {
   return {
     identities: ids, catMap: {},
     accounts: [
-      mk('GitHub', 'github.com', '开发', [o, p1], 0, '已开两步验证'), mk('Claude', 'claude.ai', 'AI', [g], 0),
-      mk('Cloudflare', 'cloudflare.com', '开发', [o], 1), mk('ChatGPT', 'chatgpt.com', 'AI', [g], 1),
-      mk('小红书', 'xiaohongshu.com', '社交', [p2, wx], 3), mk('美团', 'meituan.com', '出行', [wx], 5),
-      mk('拼多多', 'pinduoduo.com', '购物', [wx], 7), mk('Binance', 'binance.com', '加密', [o, p1], 3, '已完成 KYC'),
+      mk('GitHub', 'github.com', '程序开发', [o, p1], 0, '已开两步验证'), mk('Claude', 'claude.ai', '人工智能', [g], 0),
+      mk('Cloudflare', 'cloudflare.com', '程序开发', [o], 1), mk('ChatGPT', 'chatgpt.com', '人工智能', [g], 1),
+      mk('小红书', 'xiaohongshu.com', '社交', [p2, wx], 3), mk('美团', 'meituan.com', '生活服务', [wx], 5),
+      mk('拼多多', 'pinduoduo.com', '购物', [wx], 7), mk('Binance', 'binance.com', '支付投资', [o, p1], 3, '已完成 KYC'),
       mk('淘宝', 'taobao.com', '购物', [q, p1], 9), mk('京东', 'jd.com', '购物', [q, p2], 12),
-      mk('微信', 'weixin.qq.com', '社交', [p1, qq], 30), mk('支付宝', 'alipay.com', '支付金融', [p1], 30),
-      mk('哔哩哔哩', 'bilibili.com', '娱乐', [p2], 40), mk('Steam', 'steampowered.com', '游戏', [q], 60, '令牌在主力手机上'),
-      mk('Apple ID', 'apple.com', '工具', [g, p1, ap], 90), mk('Notion', 'notion.so', '工具', [g], 120),
-      mk('网易云音乐', 'music.163.com', '娱乐', [p2], 150), mk('Spotify', 'spotify.com', '娱乐', [ap], 20),
+      mk('微信', 'weixin.qq.com', '社交', [p1, qq], 30), mk('支付宝', 'alipay.com', '支付投资', [p1], 30),
+      mk('哔哩哔哩', 'bilibili.com', '影音', [p2], 40), mk('Steam', 'steampowered.com', '游戏', [q], 60, '令牌在主力手机上'),
+      mk('Apple ID', 'apple.com', '网盘邮箱', [g, p1, ap], 90), mk('Notion', 'notion.so', '设计编辑', [g], 120),
+      mk('网易云音乐', 'music.163.com', '影音', [p2], 150), mk('Spotify', 'spotify.com', '影音', [ap], 20),
     ],
   };
 }
